@@ -16,6 +16,8 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from .edge import audit_quota, client_ip, networks
+
 STATIC = Path(__file__).parent / "static"
 PHOTOS = dict(boat="парусник", bicycle="велосипед", cactus="кактус",
               bus="автобус", headphones="наушники", coffee="чашку кофе")
@@ -37,7 +39,8 @@ class Submission(Context):
     proof: Proof
 
 
-def make_app(db_path, secret, origins, difficulty=4, ttl=180, limit=30):
+def make_app(db_path, secret, origins, difficulty=4, ttl=180, limit=30, audit_path="", trusted_proxies=""):
+    trusted = networks(trusted_proxies)
     if len(secret) < 32 or not origins or not 1 <= difficulty <= 5:
         raise ValueError("Configure a long CAPTCHA_SECRET and a list of exact CAPTCHA_ORIGINS")
     for origin in origins:
@@ -60,7 +63,7 @@ def make_app(db_path, secret, origins, difficulty=4, ttl=180, limit=30):
         CREATE TABLE IF NOT EXISTS quota(peer TEXT PRIMARY KEY, minute INTEGER, n INTEGER);
         """)
 
-    api = FastAPI(title="Future CAPTCHA", version="0.1.0", docs_url=None, redoc_url=None)
+    api = FastAPI(title="Future CAPTCHA", version="0.2.0", docs_url=None, redoc_url=None)
 
     @api.middleware("http")
     async def headers(request: Request, call_next):
@@ -91,16 +94,21 @@ def make_app(db_path, secret, origins, difficulty=4, ttl=180, limit=30):
         now = int(time.time())
         minute = now // 60
         # Rotate the quota identifier every minute. Never trust raw forwarding headers.
-        peer = request.client.host if request.client else "local"
-        bucket = hmac.new(secret.encode(), f"{minute}:{peer}".encode(), "sha256").hexdigest()
+        peer = request.client.host if request.client else ""
+        visitor = client_ip(peer, ",".join(request.headers.getlist("x-forwarded-for")), trusted)
+        bucket = hmac.new(secret.encode(), f"{minute}:{visitor or peer}".encode(), "sha256").hexdigest()
         with closing(connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
             db.execute("DELETE FROM quota WHERE minute < ?", (minute,))
             db.execute("DELETE FROM challenges WHERE expires <= ?", (now,))
             db.execute("INSERT INTO quota VALUES (?,?,1) ON CONFLICT(peer) DO UPDATE SET n=n+1",
                        (bucket, minute))
-            if db.execute("SELECT n FROM quota WHERE peer=?", (bucket,)).fetchone()[0] > limit:
-                raise HTTPException(429, "try_later", headers={"Retry-After": str(60-now%60)})
+            count = db.execute("SELECT n FROM quota WHERE peer=?", (bucket,)).fetchone()[0]
+            if count > limit:
+                if count == limit + 1:
+                    audit_quota(audit_path, visitor, now)
+                return JSONResponse({"detail":"try_later"}, status_code=429,
+                                    headers={"Retry-After": str(60-now%60)})
             names = list(PHOTOS)
             secrets.SystemRandom().shuffle(names)
             choices = {secrets.token_urlsafe(24): name for name in names}
@@ -156,4 +164,6 @@ def make_app(db_path, secret, origins, difficulty=4, ttl=180, limit=30):
 def create_app():
     return make_app(os.getenv("CAPTCHA_DB", "captcha.sqlite3"), os.environ["CAPTCHA_SECRET"],
                     set(filter(None, os.environ["CAPTCHA_ORIGINS"].split(","))),
-                    int(os.getenv("CAPTCHA_DIFFICULTY", "4")))
+                    int(os.getenv("CAPTCHA_DIFFICULTY", "4")),
+                    audit_path=os.getenv("CAPTCHA_AUDIT_LOG", ""),
+                    trusted_proxies=os.getenv("CAPTCHA_TRUSTED_PROXIES", ""))

@@ -5,6 +5,8 @@ services:
     environment:
       CAPTCHA_SECRET: ${CAPTCHA_SECRET:?Set CAPTCHA_SECRET}
       CAPTCHA_ORIGINS: ${CAPTCHA_ORIGINS:?Set CAPTCHA_ORIGINS}
+      CAPTCHA_TRUSTED_PROXIES: ${CAPTCHA_TRUSTED_PROXIES:-}
+      CAPTCHA_AUDIT_LOG: ${CAPTCHA_AUDIT_LOG:-}
     volumes: [captcha-data:/data]
     restart: unless-stopped
 volumes:

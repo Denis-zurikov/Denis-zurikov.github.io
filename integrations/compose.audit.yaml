@@ -1,0 +1,6 @@
+services:
+  captcha:
+    environment:
+      CAPTCHA_AUDIT_LOG: /var/log/future-captcha/security.log
+    volumes:
+      - /var/log/future-captcha:/var/log/future-captcha

@@ -1,0 +1,10 @@
+[future-captcha]
+enabled = true
+filter = future-captcha
+logpath = /var/log/future-captcha/security.log
+port = http,https
+usedns = no
+logtimezone = UTC
+findtime = 10m
+maxretry = 4
+bantime = 10m

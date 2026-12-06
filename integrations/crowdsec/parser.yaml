@@ -1,0 +1,16 @@
+name: local/future-captcha
+description: Parse the CAPTCHA service's trusted quota events
+filter: "evt.Line.Labels.type == 'future-captcha'"
+onsuccess: next_stage
+grok:
+  pattern: '^%{TIMESTAMP_ISO8601:timestamp} future-captcha event=challenge_rate_limited source_ip=%{IP:visitor}$'
+  apply_on: Line.Raw
+statics:
+  - target: evt.StrTime
+    expression: evt.Parsed.timestamp
+  - meta: source_ip
+    expression: evt.Parsed.visitor
+  - meta: log_type
+    value: future_captcha_quota
+  - meta: service
+    value: future-captcha

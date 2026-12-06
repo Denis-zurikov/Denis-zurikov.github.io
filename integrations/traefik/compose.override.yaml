@@ -1,0 +1,15 @@
+services:
+  captcha:
+    networks: [captcha-edge]
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: captcha-edge
+      traefik.http.routers.future-captcha.rule: "Host(`${CAPTCHA_HOST:?Set CAPTCHA_HOST}`)"
+      traefik.http.routers.future-captcha.entrypoints: websecure
+      traefik.http.routers.future-captcha.tls: "true"
+      traefik.http.routers.future-captcha.tls.certresolver: "${TRAEFIK_RESOLVER:?Set TRAEFIK_RESOLVER}"
+      traefik.http.services.future-captcha.loadbalancer.server.port: "8000"
+networks:
+  captcha-edge:
+    external: true
+    name: captcha-edge

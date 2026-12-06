@@ -1,0 +1,12 @@
+type: leaky
+name: local/future-captcha-quota
+description: Repeated per-minute CAPTCHA issuance quota exhaustion
+filter: "evt.Meta.log_type == 'future_captcha_quota'"
+groupby: evt.Meta.source_ip
+capacity: 3
+leakspeed: 5m
+blackhole: 10m
+labels:
+  service: future-captcha
+  label: Repeated CAPTCHA quota exhaustion
+  remediation: true

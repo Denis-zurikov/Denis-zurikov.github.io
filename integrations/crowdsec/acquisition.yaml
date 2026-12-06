@@ -1,0 +1,5 @@
+source: file
+filenames:
+  - /var/log/future-captcha/security.log
+labels:
+  type: future-captcha
