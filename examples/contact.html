@@ -1,0 +1,15 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Контактная форма</title><body>
+<h1>Проверка формы</h1><form><future-captcha action="contact"></future-captcha><button>Отправить</button></form><p role="status"></p>
+<script defer src="http://localhost:8000/static/embed.js"></script>
+<script>
+document.querySelector('form').onsubmit=async e=>{
+ e.preventDefault();const form=e.currentTarget,output=document.querySelector('[role=status]');
+ const proof=new FormData(form).get('future_captcha');
+ if(!proof){output.textContent='Сначала пройдите проверку';return}
+ try{
+ const r=await fetch('/contact',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({proof:JSON.parse(proof)})});
+ output.textContent=r.ok?'Форма принята':'Проверка не пройдена. Попробуйте ещё раз.';
+ }catch{output.textContent='Сервер недоступен.'}
+ form.reset();
+};
+</script></body></html>

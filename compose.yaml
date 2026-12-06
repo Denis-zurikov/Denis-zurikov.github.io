@@ -1,0 +1,11 @@
+services:
+  captcha:
+    build: .
+    ports: ["127.0.0.1:8000:8000"]
+    environment:
+      CAPTCHA_SECRET: ${CAPTCHA_SECRET:?Set CAPTCHA_SECRET}
+      CAPTCHA_ORIGINS: ${CAPTCHA_ORIGINS:?Set CAPTCHA_ORIGINS}
+    volumes: [captcha-data:/data]
+    restart: unless-stopped
+volumes:
+  captcha-data:
