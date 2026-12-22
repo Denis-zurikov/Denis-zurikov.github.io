@@ -176,7 +176,7 @@ const blendInk=(base,dayInk,nightInk,day,night)=>{const a=Math.round(day*12)/12,
 const water=$('#water');let reflection=[];
 async function getReflection(){try{const [m,r]=await Promise.all([fetch('./scene.json?v=44').then(r=>r.json()),fetch('./cells.bin?v=44').then(r=>r.arrayBuffer())]);const v=new DataView(r);for(let j=0;j<r.byteLength;j+=m.stride){const x=v.getUint16(j,true)/8,y=v.getUint16(j+2,true)/8,layer=v.getUint8(j+8),r1=v.getUint8(j+5),g=v.getUint8(j+6),b=v.getUint8(j+7);if(layer===0&&y>250&&y<490&&Math.max(r1,g,b)>112&&j%24===0){reflection.push([x,y,r1,g,b])}}}catch(e){console.warn(e)}}
 getReflection();
-function drawWater(t){const ctx=context(water,1448,160);if(!ctx)return;const {day,night,sunX}=environment;
+function drawWater(t){const bounds=water.getBoundingClientRect();if(bounds.bottom<-100||bounds.top>innerHeight+100||!bounds.width)return;const ctx=context(water,1448,160);if(!ctx)return;const {day,night,sunX}=environment;
  const warmReflect=blendInk([224,154,86],[135,201,212],[130,170,206],day,night),brightReflect=blendInk([255,210,125],[226,245,206],[216,241,255],day,night),dimReflect=blendInk([226,141,67],[162,198,199],[131,177,201],day,night);
  for(let y=7;y<158;y+=5)for(let x=5;x<1448;x+=8){const k=rnd(x,y),f=1-y/165, ripple=.5+.5*Math.sin(x*.045+y*.26-t*.75);glyph(ctx,x+Math.sin(y*.28+t*.6)*4,y,k>.45?'─':'·','#317b76',(.07+.22*ripple)*f,9)}
  for(const [x,y,r,g,b] of reflection){const depth=(490-y)/240,yy=8+depth*141,xx=x+Math.sin(yy*.34-t*.8+x*.016)*(3+depth*6),warm=r>g*1.1;const a=(1-depth)*(.29+.45*(.5+.5*Math.sin(xx*.027+yy*.43+t*.9)));glyph(ctx,xx,yy,'─',warm?warmReflect:'#8fc9a4',a*(1-night*.3),10)}

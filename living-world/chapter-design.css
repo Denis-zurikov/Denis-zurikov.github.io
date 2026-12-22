@@ -33,57 +33,40 @@
 }
 @media(prefers-reduced-motion:reduce){.continuous-landscape{position:sticky}}
 
-/* The exact same live glyph renderer follows the visitor through every chapter.
-   Nothing repeats or changes renderer when the page crosses a section boundary. */
-.unified-world{position:relative;isolation:isolate;--scene-height:min(40.6077vw,55.5vh);--scene-top:clamp(54px,3.8vw,72px);--scene-zoom:1;--scene-offset:0%;--scene-shade:0;--scene-fade:0;background:#020a0c}
-.unified-world #home{height:0;position:absolute;top:0;left:0}
-.unified-world>.landscape{position:sticky;top:var(--scene-top);height:var(--scene-height);width:100%;margin-bottom:calc(-1 * var(--scene-height));z-index:0;pointer-events:none;overflow:hidden}
-.unified-world>.landscape iframe{height:40.6077vw;transform:translateX(calc(-50% + var(--scene-offset))) scale(var(--scene-zoom));transform-origin:50% 54%;transition:transform .35s ease-out}
-.unified-world>.landscape::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#020a0c00 0%,#020a0c00 38%,#020a0c88 75%,#020a0c 100%);opacity:var(--scene-fade);transition:opacity .25s;pointer-events:none}
-.unified-world>.landscape iframe{filter:brightness(calc(1 - var(--scene-shade)))}
-.unified-world>.hero{height:var(--scene-height);aspect-ratio:auto;z-index:1;pointer-events:none}
-.unified-world>.hero .hero-copy{pointer-events:auto}
-.unified-world>.hero{pointer-events:auto}
-.unified-world>.content{padding-bottom:0;background:linear-gradient(180deg,#020a0c00,#020a0ce8 86%);margin-bottom:0}
-.unified-world .main-nav{padding-bottom:9px}
-.unified-world .panel-wrap{height:0;min-height:0}
-.unified-world>.water{height:clamp(24px,3vw,48px);margin-top:0;opacity:.8}
-.unified-world>.statusbar{position:relative;z-index:2;background:#020a0cd9;padding-bottom:12px}
-.unified-world>.world-continuum{z-index:1;background:transparent;overflow:visible}
-.unified-world .work-chapter{min-height:0;padding-top:clamp(34px,4.2vw,72px);background:radial-gradient(ellipse at center,#020a0c88 5%,#020a0c22 64%,transparent 93%)}
-.unified-world .work-chapter .chapter-head h2{color:#f0efdc;background:none;-webkit-text-fill-color:currentColor;text-shadow:0 2px 12px #020a0c}
-.unified-world .case-card,.unified-world .lab-item{background:#020c0ef0;backdrop-filter:blur(4px)}
-.unified-world .about-copy,.unified-world .contact-layout>div:first-child{background:radial-gradient(ellipse at center,#020a0cee 15%,#020a0ce0 65%,#020a0c00 100%)}
-.unified-world .about-art,.unified-world .contact-art{min-height:300px}
-.unified-world .lab-chapter{background:linear-gradient(180deg,transparent,#020a0caa 20%,#020a0caa 80%,transparent)}
-.unified-world .chapter-footer{background:transparent}
-.unified-world .scene-status{background:transparent}
-.unified-world.explorer>.landscape{position:absolute;top:50%;transform:translateY(-50%);height:var(--scene-height);margin:0}
-.unified-world.explorer>.landscape iframe{height:100%;filter:none;transform:translateX(-50%)}
-.unified-world.explorer>.landscape::after{display:none}
-.unified-world.explorer>.hero{height:var(--scene-height);aspect-ratio:auto}
-@media(min-width:1000px) and (min-height:1001px){.unified-world{--scene-height:40.6077vw}}
-@media(min-width:651px) and (max-width:999px){.unified-world{--scene-height:40.6077vw}}
+
+/* A vertical journey, not a tiled or fixed wallpaper. The actual scroll travels
+   through a single lake, from reflected sunset into a deep living ecosystem. */
+.descent-world{position:relative}
+.descent-world #home{height:0;position:absolute;top:0;left:0}
+.descent-world .content{padding-bottom:0;background:linear-gradient(180deg,transparent,#020a0c 84%)}
+.descent-world .main-nav{padding-bottom:9px}
+.descent-world .panel-wrap{height:0;min-height:0}
+.descent-world .main-nav button[data-tab="catalog"]{border:1px solid #a7e783;background:#112819e8;color:#d9ffbd;box-shadow:0 0 15px #8df34f44,inset 0 0 10px #a5ff6425}
+.descent-world .main-nav button[data-tab="catalog"]::before,.descent-world .main-nav button[data-tab="catalog"]::after{display:none}
+.descent-world .water{height:clamp(35px,5vw,70px);margin-top:0}
+.descent-world .statusbar{background:#020a0ce0}
+.descent-world .world-continuum{isolation:isolate;overflow:clip;background:#020a0c}
+.deep-landscape{position:sticky;top:0;width:100%;height:100svh;margin-bottom:-100svh;z-index:-1;pointer-events:none;overflow:hidden}
+.deep-landscape canvas{width:100%;height:100%;display:block}
+.descent-world .work-chapter{min-height:0;padding-top:clamp(34px,4.2vw,72px);background:radial-gradient(ellipse at center,#020a0c55 12%,#020a0c15 65%,transparent 90%)}
+.descent-world .work-chapter .chapter-head h2{color:#f0efdc;background:none;-webkit-text-fill-color:currentColor;text-shadow:0 2px 12px #020a0c}
+.descent-world .case-card,.descent-world .lab-item{background:#020c0ee8;backdrop-filter:blur(4px)}
+.descent-world .case-filters button:not(.selected){background:#020a0cdb}
+.descent-world .about-copy,.descent-world .contact-layout>div:first-child{background:radial-gradient(ellipse at center,#020a0ce9 24%,#020a0c99 65%,transparent 100%)}
+.descent-world .lab-chapter{background:linear-gradient(180deg,transparent,#020a0c77 20%,#020a0c77 80%,transparent)}
+.descent-world .scene-status,.descent-world .chapter-footer{background:transparent}
+.descent-world .about-art,.descent-world .contact-art{min-height:340px}
 @media(max-width:850px){
- .unified-world .about-art,.unified-world .contact-art{display:none}
- .unified-world .about-copy,.unified-world .contact-layout>div:first-child{background:linear-gradient(180deg,#020a0c44,#020a0ce8 16%,#020a0ce8 84%,#020a0c33);padding:22px 10px}
- .unified-world .about-chapter,.unified-world .contact-chapter{min-height:0;padding-block:34px}
+ .descent-world .about-art,.descent-world .contact-art{min-height:160px}
+ .descent-world .about-copy,.descent-world .contact-layout>div:first-child{background:linear-gradient(180deg,#020a0c11,#020a0cdc 16%,#020a0cdc 84%,#020a0c11);padding:22px 10px}
+ .descent-world .about-chapter,.descent-world .contact-chapter{min-height:0;padding-block:25px}
 }
 @media(max-width:650px){
- .unified-world{--scene-height:clamp(350px,94vw,440px);--scene-top:58px}
- .unified-world>.landscape iframe{height:100%;width:max(100%,870px)}
- .unified-world>.content{margin-top:-15px}
- .unified-world .work-chapter{padding-top:27px;padding-bottom:30px}
- .unified-world .work-chapter .chapter-head{min-height:0;margin-bottom:12px}
- .unified-world .main-nav button{min-height:42px}
- .unified-world>.water{height:24px}
- .unified-world .chapter{background:linear-gradient(180deg,#020a0c22,#020a0c70 65%,#020a0c22)}
- .unified-world.explorer{--scene-height:66svh}
- .unified-world.explorer>.landscape iframe{width:max(100%,1080px)}
+ .descent-world .work-chapter{padding-top:27px;padding-bottom:30px}
+ .descent-world .work-chapter .chapter-head{min-height:0;margin-bottom:12px}
+ .descent-world .water{height:38px}
+ .descent-world .about-art,.descent-world .contact-art{min-height:140px}
+ .descent-world .chapter{background:linear-gradient(180deg,#020a0c11,#020a0c44 65%,#020a0c11)}
 }
-@media(prefers-reduced-motion:reduce){.unified-world>.landscape iframe{transform:translateX(-50%);transition:none}}
-.unified-world>.landscape::after{background:linear-gradient(180deg,transparent 0%,transparent 49%,#020a0c44 78%,#020a0c 100%)}
-.unified-world .main-nav button[data-tab="catalog"]{border:1px solid #a7e783;background:#112819e8;color:#d9ffbd;box-shadow:0 0 15px #8df34f44,inset 0 0 10px #a5ff6425}
-.unified-world .main-nav button[data-tab="catalog"]::before,.unified-world .main-nav button[data-tab="catalog"]::after{display:none}
-.unified-world .main-nav button:not([data-tab="catalog"]){text-shadow:0 1px 5px #020a0c,0 0 8px #020a0c}
-.unified-world .case-filters button:not(.selected){background:#020a0cdb}
+.descent-world .about-copy,.descent-world .contact-layout>div:first-child{background:radial-gradient(ellipse at center,#020a0cec 20%,#020a0cb0 64%,transparent 100%)}
+.descent-world .lab-chapter{background:linear-gradient(180deg,transparent,#020a0c44 20%,#020a0c44 80%,transparent)}

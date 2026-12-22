@@ -44,29 +44,3 @@ let last=0;function frame(ms){if(!document.hidden&&!reduce.matches&&ms-last>100)
 mountScenes().catch(console.warn);requestAnimationFrame(frame);
 
 
-// The hero is now a single persistent GPU scene behind the entire page.
-// Scroll changes only the view and contrast; no additional landscape is constructed.
-const shell=document.querySelector('.unified-world');
-if(shell){
- const hero=shell.querySelector('.hero'),lower=shell.querySelector('#lower'),about=shell.querySelector('#about'),contact=shell.querySelector('#contact');
- let scheduled=false;
- const update=()=>{
-  scheduled=false;
-  const h=hero.getBoundingClientRect(), l=lower.getBoundingClientRect();
-  const header=shell.querySelector('.topbar').getBoundingClientRect().height;
-  const p=clamp((header-h.top)/Math.max(1,h.height*.8));
-  const eased=p*p*(3-2*p);
-  shell.style.setProperty('--scene-focus',String(eased));
-  const anchor=innerHeight*.62,ar=about.getBoundingClientRect(),cr=contact.getBoundingClientRect();
-  const toAbout=clamp((anchor-l.top)/Math.max(1,ar.top-l.top)),toContact=clamp((anchor-ar.top)/Math.max(1,cr.top-ar.top));
-  const ease=x=>x*x*(3-2*x);
-  const pan=(-6*ease(toAbout)+12*ease(toContact))*eased;
-  shell.style.setProperty('--scene-zoom',String(1+.17*eased));
-  shell.style.setProperty('--scene-offset',String(pan)+'%');
-  shell.style.setProperty('--scene-shade',String(.20*eased));
-  shell.style.setProperty('--scene-fade',String(.96*eased));
- };
- const request=()=>{if(!scheduled){scheduled=true;requestAnimationFrame(update)}};
- addEventListener('scroll',request,{passive:true});addEventListener('resize',request,{passive:true});
- update();
-}
