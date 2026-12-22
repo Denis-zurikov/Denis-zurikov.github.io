@@ -15,18 +15,6 @@ function matrixTitle(element,words){
 }
 matrixTitle($('#ascii-title'),['DENIS','ZURIKOV']);
 
-const reducedMotion=()=>reduced.matches;
-let pending=0;
-function showTab(next,animate=true){
- const dest=({projects:'home',catalog:'work',about:'about',contact:'contact'})[next];
- if(!dest)return;clearTimeout(pending);
- const wrap=$('#compile');wrap.classList.remove('on');
- const apply=()=>{const el=document.getElementById(dest);if(!el)return;el.scrollIntoView({block:'start',behavior:reducedMotion()?'auto':'smooth'});$$('.main-nav [data-tab]').forEach(b=>{const on=b.dataset.tab===(next==='catalog'?'projects':next);b.classList.toggle('active',on);b.toggleAttribute('aria-current',on)})};
- if(!animate||reducedMotion()||window.scrollY>100){apply();return}
- void wrap.offsetWidth;wrap.classList.add('on');paintCompile();
- pending=setTimeout(()=>{apply();pending=setTimeout(()=>wrap.classList.remove('on'),430)},300);
-}
-$$('[data-tab]').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
 $$('[data-filter]').forEach(btn=>btn.addEventListener('click',()=>{
  const category=btn.dataset.filter;$$('[data-filter]').forEach(b=>{const on=b===btn;b.classList.toggle('selected',on);b.setAttribute('aria-pressed',String(on))});
  $$('.case-card').forEach(card=>card.hidden=category!=='all'&&card.dataset.category!==category);
@@ -185,14 +173,13 @@ function drawWater(t){const bounds=water.getBoundingClientRect();if(bounds.botto
  for(let i=0;i<115;i++){const side=i%2===0;const x=side?rnd(i,6)*190:1448-rnd(i,6)*190,y=105+rnd(i,7)*55;glyph(ctx,x+Math.sin(t*.8+x*.03)*1.8,y,'╱','#80be51',.4+rnd(i,9)*.45,11)}
  ctx.globalAlpha=1;
 }
-function paintCompile(t=performance.now()/1000){const c=$('#compile-canvas'),ctx=context(c,1200,200);if(!ctx)return;const phase=Math.floor(t*14);for(let y=8;y<200;y+=11)for(let x=10;x<1200;x+=10){const v=rnd(x,y),pulse=.5+.5*Math.sin(x*.014-y*.033-t*12),symbol=rnd(x+phase,y);if(v>.24)glyph(ctx,x,y,['0','1','░','·','▓'][Math.floor(symbol*5)],pulse>.75?'#d9f9b9':'#a5f585',v*(.18+.65*pulse),9)}}
 function drawAll(t){for(const c of canvases)art(c,t);drawWater(t)}
 // Keep card motion smooth without increasing the cost of the large water canvas.
 let last=0,lastWater=0,still=false;
 function frame(now){
  if(!document.hidden){
   if(reduced.matches){if(!still){drawAll(0);still=true}}
-  else {still=false;const t=now/1000;if(now-last>=50){last=now;for(const c of canvases)art(c,t);if($('#compile').classList.contains('on'))paintCompile(t)}if(now-lastWater>=100){lastWater=now;drawWater(t)}}
+  else {still=false;const t=now/1000;if(now-last>=50){last=now;for(const c of canvases)art(c,t)}if(now-lastWater>=100){lastWater=now;drawWater(t)}}
  }
  requestAnimationFrame(frame)
 }requestAnimationFrame(frame);window.addEventListener('scroll',()=>{if(reduced.matches)drawAll(0)},{passive:true});window.addEventListener('resize',()=>drawAll(reduced.matches?0:performance.now()/1000),{passive:true});

@@ -224,6 +224,7 @@ async function start(){
     gl_FragColor=vec4(col,1.);}`});
   const lightmesh=new THREE.Mesh(new THREE.PlaneGeometry(2,2),lightmat);lightmesh.frustumCulled=false;lightmesh.renderOrder=-10;scene.add(lightmesh);
   let mesh=new THREE.Mesh(geom,material);mesh.frustumCulled=false;scene.add(mesh);
+  canvas.glyphSnapshot=()=>renderer.render(scene,camera);
   canvas.dataset.renderer='Three.js / instanced glyphs';canvas.dataset.glyphs=String(size);
  }catch(e){const replacement=canvas.cloneNode();canvas.replaceWith(replacement);ctx=replacement.getContext('2d');canvas.dataset.renderer='Canvas2D fallback';}
  let vw=W,vh=900,lastW=0,lastH=0,last=0;

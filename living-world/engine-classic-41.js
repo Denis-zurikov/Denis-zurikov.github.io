@@ -129,9 +129,10 @@ function gpu(canvas){
  const mat=new THREE.ShaderMaterial({vertexShader:VERT,fragmentShader:FRAG,uniforms,transparent:true,depthTest:false,depthWrite:false,side:THREE.DoubleSide,toneMapped:false});
  const mesh=new THREE.Mesh(geom,mat);mesh.frustumCulled=false;scene.add(mesh);
  function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.setSize(w,h,false);const f=fit(w,h);uniforms.fit.value.set(f.sx,f.sy)}
+ canvas.glyphSnapshot=()=>renderer.render(scene,camera);
  resize();let key='';
  return {name:'Three.js / WebGL2 / GLSL',resize,draw(t){if(live){const k=gradeKey();if(k!==key){key=k;const l=liveLight();cells.forEach((c,i)=>ink.set(liveGrade(c,l).map(v=>v/255),i*3));geom.attributes.ink.needsUpdate=true;renderer.setClearColor(new THREE.Color().setRGB(...liveBg(l).map(v=>v/255),THREE.SRGBColorSpace),1)}uniforms.pose.value.set(...heroPose());uniforms.windStrength.value=world.wind}
- uniforms.time.value=t;uniforms.inspection.value=inspection;uniforms.mouse.value.set(cursor.x,cursor.y);const w=canvas.clientWidth,h=canvas.clientHeight,f=fit(w,h);uniforms.fit.value.set(f.sx,f.sy);uniforms.pan.value.set(2*cameraView.x/w,-2*cameraView.y/h);renderer.render(scene,camera)},dispose(){renderer.dispose();geom.dispose();mat.dispose();texture.dispose()}};
+ uniforms.time.value=t;uniforms.inspection.value=inspection;uniforms.mouse.value.set(cursor.x,cursor.y);const w=canvas.clientWidth,h=canvas.clientHeight,f=fit(w,h);uniforms.fit.value.set(f.sx,f.sy);uniforms.pan.value.set(2*cameraView.x/w,-2*cameraView.y/h);renderer.render(scene,camera)},dispose(){delete canvas.glyphSnapshot;renderer.dispose();geom.dispose();mat.dispose();texture.dispose()}};
 }
 function displacement(c,t){
  let x=c.x,y=c.y,d,scale=c.scale,alpha=1;

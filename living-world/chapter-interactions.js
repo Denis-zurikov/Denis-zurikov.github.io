@@ -1,9 +1,15 @@
+import {glyphSection} from './glyph-transition.js?v=1';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],reduced=matchMedia('(prefers-reduced-motion: reduce)');
-let compileTimer,navTimer;
+let navTimer;
 const map={projects:'home',catalog:'work',about:'about',contact:'contact'};
-function compile(route,done){clearTimeout(compileTimer);const overlay=$('#full-compile');if(reduced.matches){done();return}$('#compile-route').textContent='/'+route;overlay.hidden=false;const bar=overlay.querySelector('.compile-progress i');bar.style.animation='none';void bar.offsetWidth;bar.style.animation='';compileTimer=setTimeout(()=>{done();overlay.hidden=true},520)}
-// Capture nav so the old card-only transition is not triggered a second time.
-document.addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b||!map[b.dataset.tab])return;e.stopImmediatePropagation();e.preventDefault();const route=b.dataset.tab,dest=document.getElementById(map[route]);if(!dest)return;compile(route==='catalog'?'projects':route==='projects'?'home':route,()=>{dest.scrollIntoView({behavior:reduced.matches?'auto':'smooth',block:'start'});setActive(route);history.replaceState(null,'',route==='projects'?location.pathname:'#'+map[route])})},true);
+// Navigation is a glyph disassembly/reassembly; normal scrolling remains native.
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-tab],a[href="#home"],.topbar .brand');if(!b)return;
+ const route=b.dataset.tab||'projects',dest=document.getElementById(map[route]);if(!dest)return;
+ e.stopImmediatePropagation();e.preventDefault();
+ if(Math.abs(dest.getBoundingClientRect().top)<70&&b.classList.contains('active'))return;
+ glyphSection(()=>{const html=document.documentElement,old=html.style.scrollBehavior;html.style.scrollBehavior='auto';dest.scrollIntoView({behavior:'instant',block:'start'});html.style.scrollBehavior=old;setActive(route);history.replaceState(null,'',route==='projects'?location.pathname:'#'+map[route])});
+},true);
 function setActive(route){$$('.living-dock button,.head-nav button,.main-nav button').forEach(b=>{const on=b.dataset.tab===route||(route==='catalog'&&b.closest('.main-nav')&&b.dataset.tab==='projects');b.classList.toggle('active',on);if(on)b.setAttribute('aria-current','location');else b.removeAttribute('aria-current')})}
 function syncScroll(){const points=['contact','about','work','home'];const id=points.find(id=>document.getElementById(id).getBoundingClientRect().top<=innerHeight*.43)||'home';setActive({home:'projects',work:'catalog',about:'about',contact:'contact'}[id]);for(const x of $$('[data-world-clock]'))x.textContent=($('#day-icon')?.textContent||'☼')+' '+($('#day-label')?.textContent||'ВЕЧЕР')+' '+($('#world-time')?.textContent||'19:42')}
 addEventListener('scroll',()=>{clearTimeout(navTimer);navTimer=setTimeout(syncScroll,70)},{passive:true});setInterval(syncScroll,1200);syncScroll();
