@@ -43,82 +43,30 @@ export async function mountScenes(root=document){await load();for(const canvas o
 let last=0;function frame(ms){if(!document.hidden&&!reduce.matches&&ms-last>100){last=ms;for(const r of records){if(!r.canvas.isConnected)continue;const b=r.canvas.getBoundingClientRect();if(b.bottom>0&&b.top<innerHeight&&b.width&&b.height)draw(r,ms/1000)}}requestAnimationFrame(frame)}
 mountScenes().catch(console.warn);requestAnimationFrame(frame);
 
-// Scroll journey: one persistent canvas, layered world, continuous camera coordinates.
-// Each object is placed once; it is not recreated at chapter boundaries.
-const continuum=document.getElementById('continuous-world');
-const sm=(a,b,v)=>{let x=clamp((v-a)/(b-a));return x*x*(3-2*x)};
-const mix=(a,b,t)=>a+(b-a)*t;
-if(continuum){
- const lower=document.getElementById('lower'),aboutEl=document.getElementById('about'),contactEl=document.getElementById('contact');
- const bg=document.createElement('canvas'),clouds=document.createElement('canvas'),traveler=document.createElement('canvas'),station=document.createElement('canvas'),grass=document.createElement('canvas');
- for(const layer of [bg,clouds,traveler,station,grass]){layer.width=W;layer.height=H}
- const c=continuum.getContext('2d',{alpha:true});let ready=false,phase=0,lastDraw=0,lastY=-1,dirty=true;
- function prep(){
-  for(const layer of [bg,clouds,traveler,station,grass])setup(layer.getContext('2d'));
-  const b=bg.getContext('2d'),cl=clouds.getContext('2d'),h=traveler.getContext('2d'),g=grass.getContext('2d');
-  for(const [x,y,ch,col,l,size] of data){
-   let xx=x*W/1448,yy=y*.66+46,ink=col;
-   if(l===0){
-    // Do not transplant the canopy/trunk or the original sun into the continuation.
-    const treeFade=sm(0,200,x)*sm(160,270,y);
-    const sunDist=Math.hypot(x-902,y-406);if(sunDist<70){const rgb=col.match(/\d+/g).map(Number);if(rgb[0]>170&&rgb[1]>100&&rgb[0]>rgb[2]*1.3)ink=hash(x,y)>.4?'#9c5145':'#693d42'}
-    if(y<210&&x>300){stamp(b,xx,yy,ch,ink,.45,Math.max(7,size*9));continue}
-    if(x<260&&y<260)continue;
-    stamp(b,xx,yy,ch,ink,.72*treeFade+.12,Math.max(7,size*9.5));
-   }else if(l===3)stamp(cl,xx,yy-5,ch,ink,.86,Math.max(7,size*9.5));
-   else if(l===1)stamp(h,xx,yy,ch,ink,1,Math.max(7,size*10));
-   else if(l===2)stamp(g,xx,yy+22,ch,ink,.82,Math.max(7,size*9.2));
-  }
-  // Recover the terrain behind the traveler's original mask with a quiet adjacent strip.
-  for(const [x,y,ch,col,l,size] of data)if(l===0&&x>600&&x<681&&y>370&&y<520)stamp(b,(x+83)*W/1448,y*.66+46,ch,col,.60,Math.max(7,size*9));
-  const o=station.getContext('2d');hill(o,490,354,215,100);hill(o,620,375,160,79);hill(o,350,380,155,67);observatory(o,490,247,.97);
-  ready=true;dirty=true;
- }
- function resize(){const box=continuum.getBoundingClientRect();const d=Math.min(devicePixelRatio||1,1.5);if(!box.width||!box.height)return;const w=Math.round(box.width*d),h=Math.round(box.height*d);if(continuum.width!==w||continuum.height!==h){continuum.width=w;continuum.height=h;dirty=true}}
- function drawJourney(ms){
-  requestAnimationFrame(drawJourney);
-  if(!ready||document.hidden||lower.getClientRects().length===0)return;
-  const r=lower.getBoundingClientRect(),vh=innerHeight;
-  if(r.top>vh||r.bottom<0)return;
-  if(!dirty&&ms-lastDraw<(reduce.matches?160:65))return;
-  resize();if(!continuum.width||!continuum.height)return;
-  const a=aboutEl.getBoundingClientRect(),n=contactEl.getBoundingClientRect(),anchor=vh*.53;
-  // The anchors are real DOM positions, including any filter/detail expansion.
-  const toAbout=sm(0,Math.max(1,a.top-r.top),anchor-r.top);
-  const toNight=sm(0,Math.max(1,n.top-a.top),anchor-a.top);
-  const goal=toAbout+toNight;
-  if(reduce.matches)phase=goal;else phase+=(goal-phase)*.18;
-  if(reduce.matches&&!dirty&&Math.abs(goal-lastY)<.001)return;
-  lastY=goal;lastDraw=ms;dirty=false;
-  const day=sm(0,.9,phase),night=sm(1,1.94,phase),t=reduce.matches?0:ms/1000;
-  const mobile=continuum.clientWidth<851;
-  const w=continuum.width,h=continuum.height;
-  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,w,h);
-  if(mobile){
-   const scale=Math.max(w/W,h/H*.78),cameraX=mix(mix(610,330,day),640,night);
-   c.setTransform(scale,0,0,scale,w/2-cameraX*scale,(h-H*scale)/2);
-  }else c.setTransform(w/W,0,0,h/H,0,0);
-  c.textAlign='center';c.textBaseline='middle';
-  // Wide, uninterrupted skyline and slowly moving cloud layer.
-  c.globalAlpha=mix(.77,.48,night);c.drawImage(bg,mix(0,-29,night),mix(6,-30,night),W+29,H);
-  c.globalAlpha=.72;c.drawImage(clouds,Math.sin(t*.12)*12-9,-6);
-  // A single celestial body rises and cools from sunset to moonlight.
-  const sx=mix(615,440,night),sy=mix(316,139,night),sr=mix(24,28,night);
-  for(let y=-sr;y<=sr;y+=4)for(let x=-sr;x<=sr;x+=4){if(Math.hypot(x,y)>sr)continue;const lum=hash(x,y);stamp(c,sx+x,sy+y,lum>.28?'•':'░','rgb('+Math.round(mix(255,248,night))+','+Math.round(mix(196,223,night))+','+Math.round(mix(125,161,night))+')',.5+lum*.4,8.5)}
-  // The same observatory slides across the landscape with the camera.
-  const ox=mobile?mix(230,540,night):mix(75,735,night),oy=mix(35,-32,night);
-  c.globalAlpha=day*.96;c.drawImage(station,ox-390,oy, W,H);
-  c.globalAlpha=day*(1-night);c.drawImage(traveler,mobile?-155:-235,20);
-  // The grass is one foreground band; it slowly recedes into the lake.
-  c.globalAlpha=(.28+.57*day)*(1-night);c.drawImage(grass,Math.sin(t*.7)*2,45);
-  // Lake surface: spatially continuous, changing from gentle dusk to moon reflection.
-  const horizon=mix(402,345,night);
-  for(let y=horizon;y<H;y+=5){const depth=(y-horizon)/(H-horizon);for(let x=10;x<W;x+=7){const q=hash(x,y),wave=.5+.5*Math.sin(y*.28+x*.019-t*.8),shine=Math.exp(-(((x-sx-Math.sin(y*.08+t)*9)/(12+depth*43))**2));if(q<.18)continue;stamp(c,x,y,q>.6?'─':'·',shine>.32?'#e7b679':'#2c776e',(.13+.25*wave)*(.6+night*.4)+shine*wave*.54,7.8)}}
-  // Keep the text area readable while leaving scenery visible around it.
-  let shade=c.createLinearGradient(0,0,W,0);
-  if(mobile){shade.addColorStop(0,'#020a0c19');shade.addColorStop(.5,'#020a0c08');shade.addColorStop(1,'#020a0c19')}
-  else {const lightSide=mix(.5,.18,day*(1-night));shade.addColorStop(0,'#020a0c15');shade.addColorStop(lightSide,'#020a0c06');shade.addColorStop(.5,'#020a0c19');shade.addColorStop(1,'#020a0c15')}
-  c.globalAlpha=1;c.fillStyle=shade;c.fillRect(0,0,W,H);
- }
- load().then(prep).catch(console.warn);addEventListener('resize',()=>{dirty=true},{passive:true});addEventListener('scroll',()=>{dirty=true},{passive:true});requestAnimationFrame(drawJourney);
+
+// The hero is now a single persistent GPU scene behind the entire page.
+// Scroll changes only the view and contrast; no additional landscape is constructed.
+const shell=document.querySelector('.unified-world');
+if(shell){
+ const hero=shell.querySelector('.hero'),lower=shell.querySelector('#lower'),about=shell.querySelector('#about'),contact=shell.querySelector('#contact');
+ let scheduled=false;
+ const update=()=>{
+  scheduled=false;
+  const h=hero.getBoundingClientRect(), l=lower.getBoundingClientRect();
+  const header=shell.querySelector('.topbar').getBoundingClientRect().height;
+  const p=clamp((header-h.top)/Math.max(1,h.height*.8));
+  const eased=p*p*(3-2*p);
+  shell.style.setProperty('--scene-focus',String(eased));
+  const anchor=innerHeight*.62,ar=about.getBoundingClientRect(),cr=contact.getBoundingClientRect();
+  const toAbout=clamp((anchor-l.top)/Math.max(1,ar.top-l.top)),toContact=clamp((anchor-ar.top)/Math.max(1,cr.top-ar.top));
+  const ease=x=>x*x*(3-2*x);
+  const pan=(-6*ease(toAbout)+12*ease(toContact))*eased;
+  shell.style.setProperty('--scene-zoom',String(1+.17*eased));
+  shell.style.setProperty('--scene-offset',String(pan)+'%');
+  shell.style.setProperty('--scene-shade',String(.20*eased));
+  shell.style.setProperty('--scene-fade',String(.96*eased));
+ };
+ const request=()=>{if(!scheduled){scheduled=true;requestAnimationFrame(update)}};
+ addEventListener('scroll',request,{passive:true});addEventListener('resize',request,{passive:true});
+ update();
 }
