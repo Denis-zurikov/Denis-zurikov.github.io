@@ -5,7 +5,8 @@ const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 const colors=['#062b24','#124c3b','#27775a','#609849','#a8d768','#d9e8af','#f5b761','#e77c4a','#5cb6b2'];
 let data;
 const ax=x=>x*W/1448-122*Math.exp(-(((x-724)/330)**2));
-function stamp(c,x,y,ch,ink,a=1,s=8){c.globalAlpha=clamp(a);c.fillStyle=ink;c.font='bold '+s+'px monospace';c.fillText(ch,x,y)}
+let recording=null;
+function stamp(c,x,y,ch,ink,a=1,s=8){if(recording){const m=c.getTransform();recording.push([m.a*x+m.c*y+m.e,m.b*x+m.d*y+m.f,ch,ink,s*Math.hypot(m.a,m.b),a])}c.globalAlpha=clamp(a);c.fillStyle=ink;c.font='bold '+s+'px monospace';c.fillText(ch,x,y)}
 function line(c,x,y,xx,yy,col,step=5,ch='·',a=1){let n=Math.max(1,Math.hypot(xx-x,yy-y)/step);for(let i=0;i<=n;i++)stamp(c,x+(xx-x)*i/n,y+(yy-y)*i/n,ch,col,a,8)}
 function setup(c){c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,W,H);c.textAlign='center';c.textBaseline='middle'}
 const records=[];
@@ -39,7 +40,7 @@ function draw(rec,t){const {canvas,mode,base}=rec,c=canvas.getContext('2d');setu
  if(mode==='storm'){for(let i=0;i<450;i++){let p=hash(i,2),x=hash(i,1)*W,y=(hash(i,5)*H+t*(65+p*110))%H;stamp(c,x-y*.24,y,'╱','#72cbce',.22+p*.35,10)}for(let y=40;y<348;y+=5){let r=105*(1-(y-40)/330)+8,center=745+Math.sin(y*.013+t*.8)*24;for(let a=0;a<6.28;a+=.1){let x=center+Math.cos(a+t*1.8+y*.03)*r;stamp(c,x,y+Math.sin(a)*8,'▒','#8adbce',.22+.42*(.5+.5*Math.cos(a)),7)}}}
  c.globalAlpha=1;
 }
-export async function mountScenes(root=document){await load();for(const canvas of root.querySelectorAll('canvas[data-world-scene]')){if(records.some(r=>r.canvas===canvas))continue;canvas.width=W;canvas.height=H;const base=document.createElement('canvas');base.width=W;base.height=H;const rec={canvas,base,mode:canvas.dataset.worldScene};bake(rec);draw(rec,0);records.push(rec)}}
+export async function mountScenes(root=document){await load();for(const canvas of root.querySelectorAll('canvas[data-world-scene]')){if(records.some(r=>r.canvas===canvas))continue;canvas.width=W;canvas.height=H;const base=document.createElement('canvas');base.width=W;base.height=H;const rec={canvas,base,mode:canvas.dataset.worldScene};bake(rec);draw(rec,0);canvas.glyphField=()=>{recording=[];let points;try{bake(rec);draw(rec,performance.now()/1000);points=recording}finally{recording=null}const r=canvas.getBoundingClientRect(),sx=r.width/W,sy=r.height/H;return points.map(([x,y,ch,c,s,a])=>[x*sx,y*sy,ch,c,s*Math.min(sx,sy),a])};records.push(rec)}}
 let last=0;function frame(ms){if(!document.hidden&&!reduce.matches&&ms-last>100){last=ms;for(const r of records){if(!r.canvas.isConnected)continue;const b=r.canvas.getBoundingClientRect();if(b.bottom>0&&b.top<innerHeight&&b.width&&b.height)draw(r,ms/1000)}}requestAnimationFrame(frame)}
 mountScenes().catch(console.warn);requestAnimationFrame(frame);
 

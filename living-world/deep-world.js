@@ -1,3 +1,4 @@
+import {inspectionVector} from './inspection-motion.js';
 import * as THREE from './three.module.min.js';
 import {environment} from './portfolio-world-ui.js';
 import {buildLand} from './land-world.js?v=2';
@@ -228,6 +229,29 @@ async function start(){
   canvas.dataset.renderer='Three.js / instanced glyphs';canvas.dataset.glyphs=String(size);
  }catch(e){const replacement=canvas.cloneNode();canvas.replaceWith(replacement);ctx=replacement.getContext('2d');canvas.dataset.renderer='Canvas2D fallback';}
  let vw=W,vh=900,lastW=0,lastH=0,last=0;
+ let cameraX=W/2,cameraY=0,lastTime=0;
+ const fieldCanvas=renderer?canvas:ctx?.canvas;
+ if(fieldCanvas)fieldCanvas.glyphField=()=>{
+  const s=fieldCanvas.clientWidth/vw,out=[],t=lastTime;
+  for(const c of cells){
+   let [x,y,g,r,b1,b2,sz,kind,cx,cy,seed,aux]=c;
+   if(x<cameraX-vw/2-35||x>cameraX+vw/2+35||y<cameraY-35||y>cameraY+vh+35)continue;
+   let a=1;
+   if(kind===1){x+=Math.sin(y*.085-t*.9+c[0]*.011)*6;y+=Math.sin(c[0]*.018+t*.56)*1.2;a=.73+.27*Math.sin(c[1]*.19+t*.9+c[0]*.015)}
+   else if(kind===2){a=.69+.31*Math.sin(c[0]*.016+c[1]*.009-t*.36);x+=Math.sin(t*.19+c[1]*.007)*2}
+   else if(kind===3){let k=clamp((cy-y)/Math.max(1,aux));x+=Math.sin(t*.82+seed+y*.008)*k*k*13}
+   else if(kind===4){const dir=Math.sign(aux),len=Math.abs(aux),rx=x-cx,tail=smooth(.22,.75,-rx*dir/Math.max(1,len));x+=Math.sin(t*.17+seed*.83)*Math.min(95,len*.72)+Math.sin(t*3.1+seed)*tail*4;y+=Math.sin(t*.62+seed)*10+Math.sin(t*4.1-rx*.05+seed)*tail*len*.055}
+   else if(kind===6){let rel=Math.max(0,y-cy);x+=Math.sin(t*.72+seed+rel*.045)*Math.min(15,rel*.14);y+=Math.sin(t*.44+seed)*9;a=.77+.23*Math.sin(t*.9+seed)}
+   else if(kind===7){x+=Math.sin(t*.12+seed*.8)*17;a=.86+.14*Math.sin(t*.2+seed)}
+   else if(kind===8){a=.64+.36*Math.sin(t*.7+seed*3.1);y+=Math.sin(t*.35+seed)*1.3}
+   else if(kind===5){const v=(t*(5+seed*13)+seed*170)/170;y-=(v%1)*170;x+=Math.sin(t*.55+seed*33)*5;a=.25+.65*Math.sin(Math.PI*(v%1))}
+   const night=environment.night||0,day=environment.day||0;
+   const color=[r,b1,b2].map((v,i)=>255*Math.pow(clamp(v/255*(1+([.68,.92,1.15][i]-1)*night*.8)*(1+([1.09,1.04,1.02][i]-1)*day*.5)),.76));
+   const v=inspectionVector(c[0],c[1],seed||rnd(c[0],c[1]),t);
+   out.push([(x-cameraX+vw/2)*s,(y-cameraY)*s,G[g],color,9.8*sz*s,a,v[0]*s,v[1]*s,true]);
+  }return out;
+ };
+
  function draw(ms){
   requestAnimationFrame(draw);
   if(document.hidden||root.getClientRects().length===0)return;
@@ -247,7 +271,7 @@ async function start(){
   let y=scroll<aScroll?mixNum(0,aY,scroll/aScroll):scroll<lScroll?mixNum(aY,lY,(scroll-aScroll)/(lScroll-aScroll)):mixNum(lY,travel,(scroll-lScroll)/Math.max(1,room-lScroll));
   const focus=1-smooth(.16,.42,Math.abs(p-aScroll/room));
   const x=W/2+(mobile?(-195*focus+95*smooth(.68,1,p)):0);
-  const t=reduce.matches?0:(ms-clock)*.001;
+  const t=reduce.matches?0:(ms-clock)*.001;cameraX=x;cameraY=y;lastTime=t;
   if(w!==lastW||hh!==lastH){
    lastW=w;lastH=hh;const d=Math.min(devicePixelRatio||1,1.35);
    if(renderer){renderer.setPixelRatio(d);renderer.setSize(w,hh,false)}

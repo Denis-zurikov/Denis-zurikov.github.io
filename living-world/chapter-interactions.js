@@ -1,4 +1,4 @@
-import {glyphSection} from './glyph-transition.js?v=1';
+import {glyphSection} from './glyph-transition.js?v=2';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let navTimer;
 const map={projects:'home',catalog:'work',about:'about',contact:'contact'};

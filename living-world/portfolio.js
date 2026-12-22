@@ -32,7 +32,8 @@ function context(c,w,h){const d=Math.min(devicePixelRatio||1,2),cw=c.clientWidth
 let atlasInfo=null,atlasMask=null;const stamps=new Map();
 async function loadGlyphs(){try{const [m,r]=await Promise.all([fetch('./scene.json?v=44').then(r=>r.json()),fetch('./glyphs.bin').then(r=>r.arrayBuffer())]);atlasInfo=m;atlasMask=new Uint8Array(r);drawAll(reduced.matches?0:performance.now()/1000)}catch(e){console.warn(e)}}
 loadGlyphs();
-function glyph(ctx,x,y,ch,c,a,size=6){if(a<=.01)return;ctx.globalAlpha=clamp(a);if(atlasInfo&&atlasMask){
+let fieldCapture=null;
+function glyph(ctx,x,y,ch,c,a,size=6){if(a<=.01)return;if(fieldCapture)fieldCapture.push([x,y,ch,c,size,a]);ctx.globalAlpha=clamp(a);if(atlasInfo&&atlasMask){
  const i=atlasInfo.glyphs.indexOf(ch),g=i<0?atlasInfo.glyphs.indexOf('·'):i,key=g+':'+c;
  let stamp=stamps.get(key);
  if(!stamp){const w=atlasInfo.glyphWidth,h=atlasInfo.glyphHeight,area=w*h;stamp=document.createElement('canvas');stamp.width=w;stamp.height=h;const sc=stamp.getContext('2d'),im=sc.createImageData(w,h);for(let n=0;n<area;n++){im.data[n*4]=im.data[n*4+1]=im.data[n*4+2]=255;im.data[n*4+3]=atlasMask[g*area+n]}sc.putImageData(im,0,0);sc.globalCompositeOperation='source-in';sc.fillStyle=c;sc.fillRect(0,0,w,h);if(stamps.size>520)stamps.clear();stamps.set(key,stamp)}
@@ -173,6 +174,13 @@ function drawWater(t){const bounds=water.getBoundingClientRect();if(bounds.botto
  for(let i=0;i<115;i++){const side=i%2===0;const x=side?rnd(i,6)*190:1448-rnd(i,6)*190,y=105+rnd(i,7)*55;glyph(ctx,x+Math.sin(t*.8+x*.03)*1.8,y,'╱','#80be51',.4+rnd(i,9)*.45,11)}
  ctx.globalAlpha=1;
 }
+function fieldFor(c,fn,w,h){return ()=>{
+ const r=c.getBoundingClientRect(),sx=r.width/w,sy=r.height/h;
+ fieldCapture=[];let points;try{fn(performance.now()/1000);points=fieldCapture}finally{fieldCapture=null}
+ return points.map(([x,y,ch,col,size,a])=>[x*sx,y*sy,ch,col,size*Math.min(sx,sy),a,undefined,undefined,false]);
+ }}
+ for(const c of canvases)c.glyphField=fieldFor(c,t=>art(c,t),300,116);
+ water.glyphField=fieldFor(water,drawWater,1448,160);
 function drawAll(t){for(const c of canvases)art(c,t);drawWater(t)}
 // Keep card motion smooth without increasing the cost of the large water canvas.
 let last=0,lastWater=0,still=false;

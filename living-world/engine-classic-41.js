@@ -1,3 +1,4 @@
+import {inspectionVector,inspectionScale} from './inspection-motion.js';
 import * as THREE from './three.module.min.js';
 import {bindLeaves,moveLeaf} from './leaf-motion.js';
 import {live,initWorld,tickLive,liveGrade,liveLight,liveBg,heroPose,drawLive} from './portfolio-world-scene.js?v=2';
@@ -145,7 +146,7 @@ function displacement(c,t){
  case 7:[x,y,scale,alpha]=moveLeaf(c,t);break;
  case 6:alpha=.35+.55*(.5+.5*Math.sin(t*.8+c.seed*27))**2;scale*=1.2;break;
  }
- const a=c.seed*6.28318+c.x*.015+c.y*.055;x+=inspection*(Math.cos(a)*(24+c.seed*65)+Math.sin(t*.6+c.seed*17)*12);y+=inspection*(Math.sin(a)*(24+c.seed*65)+Math.cos(t*.53+c.seed*13)*12);return [x,y,scale*(1+.65*inspection),alpha];
+ const [dx,dy]=inspectionVector(c.x,c.y,c.seed,t);x+=inspection*dx;y+=inspection*dy;return [x,y,scale*inspectionScale(inspection),alpha];
 }
 function cpu(canvas){
  // WebGL-disabled fallback: cached glyph stamps only; source image is never loaded.
@@ -181,10 +182,22 @@ function cpu(canvas){
   ctx.restore();
  },dispose(){}};
 }
+function glyphField(canvas){
+ const f=fit(canvas.clientWidth,canvas.clientHeight),l=live?liveLight():null,out=[];
+ for(const c of cells){
+  const [x,y,scale,alpha]=displacement(c,elapsed),dep=c.layer===1||c.layer===2?1:.28;
+  const xx=f.x+(x+cursor.x*dep)*f.s,yy=f.y+(y+cursor.y*dep)*f.s;
+  if(xx<-12||yy<-12||xx>canvas.clientWidth+12||yy>canvas.clientHeight+12||alpha<.04)continue;
+  const color=l?liveGrade(c,l):[c.r,c.g2,c.b],v=inspectionVector(c.x,c.y,c.seed,elapsed);
+  out.push([xx,yy,meta.glyphs[c.g],color,qw*scale*f.s,alpha,v[0]*f.s,v[1]*f.s,true]);
+ }return out;
+}
+function bindField(canvas){canvas.glyphField=()=>glyphField(canvas)}
 function start(){
  let canvas=$('#scene');
  try{backend=gpu(canvas)}catch(err){console.warn('WebGL2 unavailable, using glyph renderer',err);const replacement=canvas.cloneNode();canvas.replaceWith(replacement);canvas=replacement;backend=cpu(canvas)}
- canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();backend.dispose();const replacement=canvas.cloneNode();canvas.replaceWith(replacement);backend=cpu(replacement);document.documentElement.dataset.renderer=backend.name;backend.draw(elapsed)});
+ bindField(canvas);
+ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();backend.dispose();const replacement=canvas.cloneNode();canvas.replaceWith(replacement);backend=cpu(replacement);bindField(replacement);document.documentElement.dataset.renderer=backend.name;backend.draw(elapsed)});
  document.documentElement.dataset.renderer=backend.name;document.documentElement.dataset.cellCount=String(count);document.documentElement.dataset.movingLeafGlyphs=String(movingLeaves);
  status.hidden=true;pause.hidden=false;inspect.hidden=false;$('#zoom-controls').hidden=false;updatePause();backend.draw(elapsed);
 }
