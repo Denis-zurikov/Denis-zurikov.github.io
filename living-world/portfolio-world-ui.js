@@ -28,12 +28,13 @@ addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==frame.c
 addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#portfolio').classList.contains('explorer')&&!document.querySelector('dialog[open]'))explorer(false);if((e.key==='~'||e.code==='Backquote')&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){e.preventDefault();show($('#terminal-dialog'))}});
 const log=$('#terminal-log');function line(s){const div=document.createElement('div');div.textContent=s;log.append(div);log.scrollTop=log.scrollHeight}
 $('#terminal-form').onsubmit=e=>{e.preventDefault();const inp=$('#terminal-input'),raw=inp.value.trim().toLowerCase(),[cmd,arg]=raw.split(/\s+/);if(!raw)return;inp.value='';line('> '+raw);
- if(cmd==='help')line('help · whoami · time [dawn/day/dusk/night/auto] · weather [clear/rain/snow/fog/storm] · cat · signal · explore · reset · clear');
+ if(cmd==='help')line('help · whoami · time [dawn/day/dusk/night/auto] · weather [clear/rain/snow/fog/storm] · cat · signal · storm · explore · reset · clear');
  else if(cmd==='whoami')line('Denis Zurikov / Designer & Full-stack Developer');
  else if(cmd==='time'){if(arg==='auto'){setAuto(true);line('Автоматическое время включено.')}else if(Object.hasOwn({dawn:6.2,day:13,dusk:19.7,night:0},arg)){setHour({dawn:6.2,day:13,dusk:19.7,night:0}[arg]);line('Время изменено.')}else line('time dawn / day / dusk / night / auto')}
  else if(cmd==='weather'&&Object.hasOwn(names,arg)){setWeather(arg);line('Погода изменена.')}
  else if(cmd==='cat'){send('settings',{cat:true});$('#terminal-dialog').close();toast('Кто-то откликнулся…')}
  else if(cmd==='signal'){setHour(0);$('#terminal-dialog').close();openSignal()}
+ else if(cmd==='storm'){setWeather('storm');$('#terminal-dialog').close();show($('#storm-scene'))}
  else if(cmd==='explore')explorer(true);
  else if(cmd==='reset'){reset();line('Исходный закат восстановлен.')}
  else if(cmd==='clear')log.textContent='';
@@ -41,7 +42,7 @@ $('#terminal-form').onsubmit=e=>{e.preventDefault();const inp=$('#terminal-input
 };
 let sequence=[],progress=0,signalTimer,signalActive=false;
 const alphabet=['◈','∆','○','✦'];
-function openSignal(){show($('#signal-dialog'));newSignal()}
+function openSignal(){const radio=$('#radio-scene');if(radio){show(radio);return}show($('#signal-dialog'));newSignal()}
 function newSignal(){clearTimeout(signalTimer);sequence=Array.from({length:5},()=>alphabet[Math.floor(Math.random()*4)]);progress=0;signalActive=false;$('#signal-code').textContent=sequence.join(' ');$('#signal-result').textContent='Запомни сигнал…';$('#signal-keys').replaceChildren();for(const ch of alphabet){const b=document.createElement('button');b.textContent=ch;b.disabled=true;b.onclick=()=>{if(!signalActive)return;if(ch!==sequence[progress]){signalActive=false;$('#signal-result').textContent='Сигнал потерян. Попробуй снова.';return}progress++;$('#signal-code').textContent='● '.repeat(progress)+'○ '.repeat(sequence.length-progress);if(progress===sequence.length){signalActive=false;$('#signal-result').textContent='СИГНАЛ РАСШИФРОВАН / Привет, путешественник!';toast('ALIEN SIGNAL / Контакт установлен')}};$('#signal-keys').append(b)}
  signalTimer=setTimeout(()=>{if(!$('#signal-dialog').open)return;$('#signal-code').textContent='○ '.repeat(sequence.length);$('#signal-result').textContent='Повтори сигнал';signalActive=true;for(const b of $('#signal-keys').children)b.disabled=false},3200)
 }
