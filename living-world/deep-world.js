@@ -1,46 +1,52 @@
 import * as THREE from './three.module.min.js';
 import {environment} from './portfolio-world-ui.js';
+import {buildLand} from './land-world.js?v=2';
 
 const canvas=document.getElementById('deep-world');
 if(canvas)start().catch(e=>console.warn('Living lake:',e));
 async function start(){
  const root=document.querySelector('#lower'), reduce=matchMedia('(prefers-reduced-motion: reduce)');
- const [meta,raw,atlasRaw]=await Promise.all([
+ const [meta,atlasRaw]=await Promise.all([
   fetch('/living-world/scene.json?v=44').then(r=>r.json()),
-  fetch('/living-world/cells.bin?v=44').then(r=>r.arrayBuffer()),
   fetch('/living-world/glyphs.bin').then(r=>r.arrayBuffer())]);
- const W=1448,D=2860, G=meta.glyphs, gw=meta.glyphWidth,gh=meta.glyphHeight, ac=16,ar=Math.ceil(G.length/ac),aw=gw*ac,ah=gh*ar;
+ const W=1448,shore=1090,waterDepth=1770,D=shore+waterDepth, G=meta.glyphs, gw=meta.glyphWidth,gh=meta.glyphHeight, ac=16,ar=Math.ceil(G.length/ac),aw=gw*ac,ah=gh*ar;
  const atlas=new Uint8Array(aw*ah),glyphData=new Uint8Array(atlasRaw);
  for(let i=0;i<G.length;i++)for(let y=0;y<gh;y++)atlas.set(glyphData.subarray((i*gh+y)*gw,(i*gh+y+1)*gw),(Math.floor(i/ac)*gh+y)*aw+(i%ac)*gw);
  const cells=[];
  const rnd=(x,y)=>{const a=Math.sin(x*127.1+y*311.7)*43758.5453;return a-Math.floor(a)};
  const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(b,n));
  const mix=(a,b,t)=>a+(b-a)*t;
+ const mixNum=(a,b,t)=>{const u=clamp(t);return mix(a,b,u*.64+(u*u*(3-2*u))*.36)};
  const smooth=(a,b,v)=>{const x=clamp((v-a)/(b-a));return x*x*(3-2*x)};
  const color=(a,b,t)=>a.map((v,i)=>Math.round(mix(v,b[i],t)));
- const add=(x,y,g,c,sz=1,kind=0,cx=0,cy=0,seed=0,aux=0)=>{if(x<-100||x>W+100||y<-40||y>D+70)return;cells.push([x,y,typeof g==='number'?g:Math.max(0,G.indexOf(g)),...c.map(v=>clamp(v,0,255)),sz,kind,cx,cy,seed,aux])};
+ const addWorld=(x,y,g,c,sz=1,kind=0,cx=0,cy=0,seed=0,aux=0)=>{if(x<-100||x>W+100||y<-40||y>D+70)return;cells.push([x,y,typeof g==='number'?g:Math.max(0,G.indexOf(g)),...c.map(v=>clamp(v,0,255)),sz,kind,cx,cy,seed,aux])};
+ // The land and lake now occupy different heights in the same world map.
+ buildLand(addWorld,W,shore);
+ const landCells=cells.slice();
+ const add=(x,y,g,c,sz=1,kind=0,cx=0,cy=0,seed=0,aux=0)=>{
+  if(y<-20||y>waterDepth+40)return;
+  addWorld(x,y+shore,g,c,sz,kind,cx,cy+shore,seed,aux);
+ };
  // Surface: coherent reflected skyline glyphs, not a second skyline or tree.
  for(let y=3;y<325;y+=5.4)for(let x=3;x<W;x+=6.6){
   const n=rnd(x,y),z=y/325,band=.5+.5*Math.sin(y*.17+Math.sin(x*.006)*2);
-  const gold=Math.exp(-Math.pow((x-910-Math.sin(y*.035)*11)/(24+y*.19),2));
+  const gold=Math.exp(-Math.pow((x-1125-Math.sin(y*.035)*11)/(24+y*.19),2));
   const shine=gold*(1-z*.68)*(.58+.42*band);
   const a=(.66+.34*n)*(1-z*.48);
   const cc=color([20+32*band,83+49*band,83+58*band],[255,205,105],clamp(shine));
   if(n>.24) add(x,y,shine>.3||n>.60?'─':'·',cc.map(v=>v*a),.84+shine*1.05,1,0,0,n);
  }
- const v=new DataView(raw);
- for(let i=0;i<raw.byteLength;i+=meta.stride){
-  const x=v.getUint16(i,true)/meta.coordinateScale,y=v.getUint16(i+2,true)/meta.coordinateScale,l=v.getUint8(i+8);
-  if(l!==0||y<255||y>495||rnd(x,y)>.48)continue;
-  const r=v.getUint8(i+5),g=v.getUint8(i+6),b=v.getUint8(i+7),z=(495-y)/240;
-  if(Math.max(r,g,b)<90)continue;
-  const n=rnd(x,2*y),k=(1-z*.67)*(.53+.37*n);
-  add(x+(rnd(x,y)-.5)*7,8+z*250,'─',[r*k,g*k,b*k],.65+n*.45,1,0,0,n);
+ // Reflect the actual new landscape, including the observatory windows,
+ // rather than reusing the city reflection. All copies are still glyphs.
+ for(const c of landCells){
+  const [x,y,g,r,gg,b]=c;if(y<390||y>shore-12||Math.max(r,gg,b)<92||rnd(x,y)>.35)continue;
+  const depth=clamp((shore-y)/700),n=rnd(x,2*y),k=(1-depth*.60)*(.49+.43*n);
+  add(x+(rnd(x,y)-.5)*7,9+depth*278,'─',[r*k,gg*k,b*k],.68+n*.46,1,0,0,n);
  }
  // Descending sunlight, caustics and the quiet depth. Structured fields avoid noisy,
  // independent random characters: light is spatially continuous across the grid.
- for(let y=245;y<D;y+=7)for(let x=3;x<W;x+=7){
-  const n=rnd(x,y),d=smooth(280,D,y);
+ for(let y=245;y<waterDepth;y+=7)for(let x=3;x<W;x+=7){
+  const n=rnd(x,y),d=smooth(280,waterDepth,y);
   const ray1=Math.exp(-Math.pow((x-(880-(y-245)*.20))/(100+y*.08),2));
   const ray2=Math.exp(-Math.pow((x-(310+(y-245)*.11))/(80+y*.06),2));
   const caustic=Math.pow(.5+.5*Math.sin(x*.024+y*.016+Math.sin(x*.013-y*.015)*1.6),5);
@@ -117,7 +123,7 @@ async function start(){
  fish(1180,800,195,-1,3,aqua);fish(468,1035,176,1,4,green);fish(395,1320,258,1,11,gold);
  fish(850,1530,180,-1,5,blue);fish(390,1910,205,1,6,gold);
  fish(1055,2220,245,-1,7,aqua);fish(680,2510,110,1,8,green);
- for(let j=0;j<5;j++){
+ for(let j=0;j<3;j++){
   const cy=370+j*480,cx=j%2?520:1010;
   for(let i=0;i<7;i++){
    const x=cx+(rnd(i,j+13)-.5)*300,y=cy+(rnd(i,j+21)-.5)*150;
@@ -154,7 +160,7 @@ async function start(){
  }
  // Sparse rising bubbles and plankton. Depth controls brightness.
  for(let i=0;i<140;i++){
-  const x=rnd(i,12)*W,y=340+rnd(i,14)*2450, n=rnd(i,15);
+  const x=rnd(i,12)*W,y=340+rnd(i,14)*1370, n=rnd(i,15);
   add(x,y,n>.83?'∙':'·',color([25,93,105],[146,220,185],n*.68),.85+n*.7,5,x,y,n,0);
  }
 
@@ -182,6 +188,8 @@ async function start(){
    float drift=sin(t*.17+seed*.83)*min(95.,len*.72);float tail=smoothstep(.22,.75,-rel.x*dir/max(1.,len));
    p.x+=drift+sin(t*3.1+seed)*tail*4.;p.y+=sin(t*.62+seed)*10.+sin(t*4.1-rel.x*.05+seed)*tail*len*.055;
   }else if(kind==6.){float relY=max(0.,cell.y-motion.y);p.x+=sin(t*.72+seed+relY*.045)*min(15.,relY*.14);p.y+=sin(t*.44+seed)*9.;a=.77+.23*sin(t*.9+seed);}
+  else if(kind==7.){p.x+=sin(t*.12+seed*.8)*17.;a=.86+.14*sin(t*.2+seed);}
+  else if(kind==8.){a=.64+.36*sin(t*.7+seed*3.1);p.y+=sin(t*.35+seed)*1.3;}
   else if(kind==5.){p.y-=mod(t*(5.+seed*13.)+seed*170.,170.);p.x+=sin(t*.55+seed*33.)*5.;a=.25+.65*sin(3.14159*fract((t*(5.+seed*13.)+seed*170.)/170.));}
   vec2 pos=p+position.xy*vec2(9.8,-9.8)*sz;
   gl_Position=vec4((pos.x-cameraAt.x)/view.x*2.,1.-(pos.y-cameraAt.y)/view.y*2.,0.,1.);
@@ -206,11 +214,12 @@ async function start(){
    vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.9,1.);}`,
    fragmentShader:`uniform float t;uniform vec2 view,cameraAt;varying vec2 v;void main(){
     float y=cameraAt.y+(1.-v.y)*view.y;float x=cameraAt.x+(v.x-.5)*view.x;
-    float depth=smoothstep(220.,2850.,y);
-    float beam=exp(-pow((x-910.+(y-250.)*.16)/(120.+y*.08),2.));
-    float b=beam*(1.-depth*.76)*smoothstep(80.,400.,y);
+    float depth=smoothstep(1330.,2860.,y);
+    float beam=exp(-pow((x-1125.+(y-1340.)*.16)/(120.+y*.08),2.));
+    float b=beam*(1.-depth*.76)*smoothstep(1090.,1490.,y);
     float ray=pow(.5+.5*sin(x*.016+y*.010+sin(y*.006)*.6-t*.09),8.);
-    vec3 col=mix(vec3(.008,.04,.047),vec3(.011,.026,.043),depth);
+    vec3 sky=vec3(.008,.037,.048)+vec3(.025,.010,.005)*exp(-pow((y-460.)/220.,2.));
+    vec3 col=mix(sky,mix(vec3(.008,.04,.047),vec3(.011,.026,.043),depth),smoothstep(1010.,1220.,y));
     col+=vec3(.012,.036,.034)*(b+.23*ray*(1.-depth));
     gl_FragColor=vec4(col,1.);}`});
   const lightmesh=new THREE.Mesh(new THREE.PlaneGeometry(2,2),lightmat);lightmesh.frustumCulled=false;lightmesh.renderOrder=-10;scene.add(lightmesh);
@@ -229,8 +238,14 @@ async function start(){
   const mobile=w<700,newVW=mobile?Math.max(650,w*1.6):W;
   vw=newVW;vh=vw*hh/w;
   const room=Math.max(1,b.height-hh);
-  const p=clamp(-b.top/room),travel=Math.max(0,D-vh);
-  const y=p*travel;const x=W/2+(mobile?Math.sin(p*Math.PI*2)*80:0);
+  const p=clamp(-b.top/room),travel=Math.max(0,Math.min(D-vh,shore-55));
+  const scroll=clamp(-b.top,0,room);
+  const a=document.querySelector('#about').getBoundingClientRect(),l=document.querySelector('#lab').getBoundingClientRect();
+  const aScroll=clamp(a.top-b.top-65,1,room*.84),lScroll=clamp(l.top-b.top-65,aScroll+1,room*.96);
+  const aY=Math.min(shore*.265,travel*.42),lY=Math.min(shore*.67,travel*.76);
+  let y=scroll<aScroll?mixNum(0,aY,scroll/aScroll):scroll<lScroll?mixNum(aY,lY,(scroll-aScroll)/(lScroll-aScroll)):mixNum(lY,travel,(scroll-lScroll)/Math.max(1,room-lScroll));
+  const focus=1-smooth(.16,.42,Math.abs(p-aScroll/room));
+  const x=W/2+(mobile?(-195*focus+95*smooth(.68,1,p)):0);
   const t=reduce.matches?0:(ms-clock)*.001;
   if(w!==lastW||hh!==lastH){
    lastW=w;lastH=hh;const d=Math.min(devicePixelRatio||1,1.35);
