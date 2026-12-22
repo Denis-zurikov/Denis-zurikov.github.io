@@ -5,3 +5,30 @@
 @media(max-width:850px){.chapter{padding:30px 4.5%}.case-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.about-layout,.contact-layout{grid-template-columns:1fr}.about-art{order:0;mask-image:linear-gradient(#000 75%,transparent)}.contact-art{order:2;mask-image:linear-gradient(transparent,#000 20%)}.about-art canvas,.contact-art canvas{min-height:0;height:auto;aspect-ratio:1.9;object-fit:cover}.about-copy,.contact-layout>div:first-child{padding:12px 0}.skill-chips{margin:18px 0}.contact-chapter .contact-links a{font-size:15px}.chapter-footer{margin-bottom:12px}}
 @media(max-width:650px){body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}.topbar{position:sticky;top:0}.shell{overflow:clip}.chapter{scroll-margin-top:58px}.work-chapter{min-height:0;padding:28px 4.5% 45px}.chapter-landscape{height:100%;object-fit:cover;opacity:.72}.work-chapter .chapter-head{text-align:left;min-height:120px}.chapter h2{font-size:32px}.case-filters{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;gap:7px;margin:8px 0 16px;padding:5px 1px}.case-filters button{white-space:nowrap;padding:6px 9px;min-height:34px}.case-grid,.lab-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.case-card{display:flex;min-height:0;padding:8px;align-items:stretch}.case-card canvas{height:auto;aspect-ratio:1.55}.case-card-info{padding:4px 0 8px;gap:6px}.case-card h3{font-size:14px}.case-card .case-kind{font-size:10px}.case-open{bottom:0}.about-layout,.contact-layout{min-height:0}.about-art canvas{aspect-ratio:1.55}.contact-art canvas{aspect-ratio:1.7}.skill-chips{gap:5px}.skill-chips span{font-size:10px;padding:10px 3px}.scene-status{font-size:10px;gap:9px}.lab-item canvas{aspect-ratio:2.1}.lab-item h3{font-size:14px}.lab-item p{font-size:11px}.secret-access button{font-size:11px}.living-dock{position:fixed;z-index:50;left:0;right:0;bottom:0;padding:7px 4% max(8px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:#020a0cf5;border-top:1px solid #60865a;box-shadow:0 -8px 20px #020a0c99}.living-dock button{font-size:11px;display:grid;justify-items:center;gap:4px;padding:5px 2px;border:1px solid transparent;border-radius:9px;min-height:50px;color:#dbe5d1}.living-dock i{font-size:21px;font-style:normal;line-height:1}.living-dock button.active{border-color:#c3ff91;background:#17391d;box-shadow:0 0 12px #92f45f55;color:#d9ffb8}.shell.explorer .living-dock{display:none}.secret-scene{height:86svh;width:96vw}.secret-panel{padding:16px}.compile-content h2{letter-spacing:.08em}}
 .about-art canvas,.contact-art canvas{filter:brightness(1.38) saturate(1.12)}.chapter-landscape{filter:brightness(1.3)}.work-chapter .chapter-head h2{color:#ebebd4;background:repeating-linear-gradient(0deg,#ebebd4 0 2px,#7d9c71 2px 3px);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent}.head-nav button.active{color:#b8fa87}.case-card canvas{filter:brightness(1.35)}.full-compile>canvas,.secret-scene>canvas{filter:brightness(1.38)}.contact-art canvas{object-position:center}.case-card .case-card-info{overflow-wrap:anywhere}
+
+/* One shared world underneath all the chapters. The camera, not section boxes,
+   determines what part of the landscape appears. */
+.world-continuum{position:relative;isolation:isolate;background:#020a0c;overflow:clip}
+.continuous-landscape{position:sticky;top:0;width:100%;height:100svh;margin-bottom:-100svh;z-index:-1;pointer-events:none;overflow:hidden;mask-image:linear-gradient(180deg,transparent 0%,#000 13%,#000 94%,transparent 100%)}
+.continuous-landscape canvas{display:block;width:100%;height:100%;object-fit:fill;opacity:.97}
+.world-continuum .chapter{isolation:auto;overflow:visible;border-top:0;background:transparent}
+.world-continuum .chapter::before{display:none}
+.world-continuum .work-chapter{background:radial-gradient(ellipse at center,#020a0ca8 25%,#020a0c35 65%,transparent 88%)}
+.world-continuum .about-layout,.world-continuum .contact-layout{min-height: min(460px,57svh)}
+.world-continuum .about-art,.world-continuum .contact-art{min-height:380px;mask-image:none}
+.world-continuum .about-copy{background:radial-gradient(ellipse at 63% 50%,#020a0cfa 30%,#020a0ce8 65%,#020a0c00 100%);padding:30px 12px 30px 34px}
+.world-continuum .contact-layout>div:first-child{background:radial-gradient(ellipse at 38% 50%,#020a0cfa 34%,#020a0ce5 64%,#020a0c00 100%);padding:24px 12px}
+.world-continuum .lab-chapter{background:linear-gradient(180deg,transparent,#020a0c9c 22%,#020a0cb8 75%,transparent)}
+.world-continuum .scene-status{background:linear-gradient(90deg,transparent,#020a0c70 25%,transparent);position:relative}
+.world-continuum .chapter-footer{background:#020a0cc9}
+.world-continuum .chapter-head h2,.world-continuum .chapter-head p,.world-continuum .chapter-rule,.world-continuum .scene-status{text-shadow:0 2px 6px #020a0c,0 0 16px #020a0c}
+.world-continuum .case-grid,.world-continuum .lab-grid{position:relative}
+.world-continuum .lab-item,.world-continuum .case-card{backdrop-filter:blur(2px);background:#020c0eea}
+@media(max-width:850px){
+ .world-continuum .about-art,.world-continuum .contact-art{min-height:clamp(170px,48vw,320px)}
+ .world-continuum .about-layout,.world-continuum .contact-layout{min-height:0}
+ .world-continuum .about-copy,.world-continuum .contact-layout>div:first-child{background:linear-gradient(180deg,#020a0c25,#020a0cec 16%,#020a0cec 83%,#020a0c25);padding:20px 8px}
+ .world-continuum .lab-chapter{background:linear-gradient(180deg,transparent,#020a0cbd 18%,#020a0cbd 85%,transparent)}
+ .world-continuum .work-chapter{background:linear-gradient(180deg,transparent,#020a0c90 23%,#020a0c90 82%,transparent)}
+}
+@media(prefers-reduced-motion:reduce){.continuous-landscape{position:sticky}}
