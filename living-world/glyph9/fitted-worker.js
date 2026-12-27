@@ -1,0 +1,3 @@
+import {unpackFitted,createCpuFitted} from './fitted.js';
+let engine=null,width=0,height=0;
+self.onmessage=e=>{const m=e.data;try{if(m.kind==='init'){const data=unpackFitted(m.meta,m.dict,m.instances);engine=createCpuFitted(data);width=m.meta.width;height=m.meta.height;self.postMessage({kind:'ready'});return}if(m.kind==='render'&&engine){const v=m.buffer?new Uint8ClampedArray(m.buffer):new Uint8ClampedArray(width*height*4);const t=performance.now();engine.render(v,m.settings);self.postMessage({kind:'frame',id:m.id,buffer:v.buffer,ms:performance.now()-t},[v.buffer])}}catch(e){self.postMessage({kind:'error',message:String(e.message||e)})}};

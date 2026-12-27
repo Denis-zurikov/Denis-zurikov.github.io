@@ -1,7 +1,7 @@
 import {inspectionVector,inspectionScale} from './inspection-motion.js';
 import * as THREE from './three.module.min.js';
 import {bindLeaves,moveLeaf} from './leaf-motion.js';
-import {live,initWorld,tickLive,liveGrade,liveLight,liveBg,heroPose,drawLive} from './portfolio-world-scene.js?v=2';
+import {live,initWorld,tickLive,liveGrade,liveLight,liveBg,heroPose,drawLive} from './portfolio-world-scene.js?v=3';
 import {gradeKey,world} from './world.js?v=2';
 const $=s=>document.querySelector(s);
 const pause=$('#pause'),inspect=$('#inspect'),status=$('#status');

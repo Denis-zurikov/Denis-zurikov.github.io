@@ -28,7 +28,7 @@ export function initWorld(cells,W,H,meta,glyphs,fit){
    if(star&&Math.hypot(x-star.x,y-star.y)<42){starCaught=true;send('event',{event:'star'});return}
    if(catVisible&&Math.hypot(x-catX,y-510)<42){catCalled=true;send('event',{event:'cat'});return}
    if(x>665&&x<790&&y>360&&y<540){heroUntil=time+5.5;heroDir=x<724?-1:1;send('event',{event:'hero'});return}
-   if(x>1180&&x<1310&&y>435&&y<522&&lighting().night>.30)send('event',{event:'signal'});
+   if(x>1180&&x<1310&&y>435&&y<522)send('event',{event:'signal'});
   }
  });
  send('ready');

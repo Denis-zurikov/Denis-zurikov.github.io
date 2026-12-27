@@ -1,0 +1,24 @@
+{
+  "width": 1536,
+  "height": 624,
+  "cropY": 61,
+  "recordStride": 10,
+  "count": 190308,
+  "dictionaryCount": 3360,
+  "background": [
+    1,
+    12,
+    12
+  ],
+  "countsBySize": {
+    "3": 185866,
+    "6": 3339,
+    "12": 1103
+  },
+  "metrics": {
+    "mae": 2.457667350769043,
+    "detail": 4.6037163734436035,
+    "exact": 10.798214643429487
+  },
+  "method": "fixed glyph dictionary from existing atlas, DejaVu Sans Mono and vector primitives; alpha-over least squares; adaptive 12/6/3 cells"
+}

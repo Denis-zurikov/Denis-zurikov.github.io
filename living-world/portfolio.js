@@ -1,4 +1,4 @@
-import {environment,createAmbience} from './portfolio-world-ui.js';
+import {environment,createAmbience} from './portfolio-world-ui.js?v=2';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const pat={D:['11110','10001','10001','10001','10001','10001','11110'],E:['11111','10000','10000','11110','10000','10000','11111'],N:['10001','11001','11001','10101','10011','10011','10001'],I:['11111','00100','00100','00100','00100','00100','11111'],S:['01111','10000','10000','01110','00001','00001','11110'],Z:['11111','00001','00010','00100','01000','10000','11111'],U:['10001','10001','10001','10001','10001','10001','01110'],R:['11110','10001','10001','11110','10100','10010','10001'],K:['10001','10010','10100','11000','10100','10010','10001'],O:['01110','10001','10001','10001','10001','10001','01110'],V:['10001','10001','10001','10001','01010','01010','00100']};
@@ -20,9 +20,6 @@ $$('[data-filter]').forEach(btn=>btn.addEventListener('click',()=>{
  $$('.case-card').forEach(card=>card.hidden=category!=='all'&&card.dataset.category!==category);
  drawAll(reduced.matches?0:performance.now()/1000);
 }));
-const legacyMusic=$('#legacy-music'),vibe=$('#vibe-audio');
-legacyMusic?.addEventListener('click',async()=>{try{if(vibe.paused)await vibe.play();else vibe.pause()}catch(e){legacyMusic.textContent='Не удалось включить';}});
-for(const event of ['play','pause'])vibe?.addEventListener(event,()=>{legacyMusic.setAttribute('aria-pressed',String(!vibe.paused));legacyMusic.textContent=vibe.paused?'▶ Воспроизвести':'Ⅱ Пауза'});
 let ac=null,master=null,on=false;
 $('#sound').addEventListener('click',async()=>{try{if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=0;master.connect(ac.destination);createAmbience(ac,master);const chord=[65.406,98.0,130.81,164.81];for(let i=0;i<chord.length;i++){const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=chord[i];g.gain.value=.055/(i+1);o.connect(g).connect(master);o.start();const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=.11+i*.057;lg.gain.value=.015/(i+1);lfo.connect(lg).connect(g.gain);lfo.start()}}await ac.resume();on=!on;master.gain.setTargetAtTime(on?.55:0,ac.currentTime,.25);$('#sound').setAttribute('aria-pressed',String(on));$('#sound').setAttribute('aria-label',on?'Выключить звуки мира':'Включить звуки мира')}catch(e){console.warn('Audio unavailable',e)}});
 $('#fullscreen').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else if(document.documentElement.webkitRequestFullscreen)document.documentElement.webkitRequestFullscreen();else $('#fullscreen').title='Полноэкранный режим недоступен в этом браузере'}catch(e){console.warn(e)}});
@@ -30,7 +27,7 @@ const fract=x=>x-Math.floor(x),rnd=(x,y)=>fract(Math.sin(x*127.1+y*311.7)*43758.
 const canvases=$$('canvas[data-art]');
 function context(c,w,h){const d=Math.min(devicePixelRatio||1,2),cw=c.clientWidth,ch=c.clientHeight;if(!cw||!ch)return null;const bw=Math.round(cw*d),bh=Math.round(ch*d);if(c.width!==bw||c.height!==bh){c.width=bw;c.height=bh}const x=c.getContext('2d');x.setTransform(bw/w,0,0,bh/h,0,0);x.clearRect(0,0,w,h);x.textAlign='center';x.textBaseline='middle';return x}
 let atlasInfo=null,atlasMask=null;const stamps=new Map();
-async function loadGlyphs(){try{const [m,r]=await Promise.all([fetch('./scene.json?v=44').then(r=>r.json()),fetch('./glyphs.bin').then(r=>r.arrayBuffer())]);atlasInfo=m;atlasMask=new Uint8Array(r);drawAll(reduced.matches?0:performance.now()/1000)}catch(e){console.warn(e)}}
+async function loadGlyphs(){try{const [m,r]=await Promise.all([fetch('/living-world/scene.json?v=44').then(r=>r.json()),fetch('/living-world/glyphs.bin').then(r=>r.arrayBuffer())]);atlasInfo=m;atlasMask=new Uint8Array(r);drawAll(reduced.matches?0:performance.now()/1000)}catch(e){console.warn(e)}}
 loadGlyphs();
 let fieldCapture=null;
 function glyph(ctx,x,y,ch,c,a,size=6){if(a<=.01)return;if(fieldCapture)fieldCapture.push([x,y,ch,c,size,a]);ctx.globalAlpha=clamp(a);if(atlasInfo&&atlasMask){
@@ -163,7 +160,7 @@ function art(c,t){const bounds=c.getBoundingClientRect();if(bounds.bottom<-100||
 }
 const blendInk=(base,dayInk,nightInk,day,night)=>{const a=Math.round(day*12)/12,b=Math.round(night*12)/12;const rgb=base.map((v,i)=>Math.round(v+(dayInk[i]-v)*a+(nightInk[i]-v)*b));return 'rgb('+rgb.join(',')+')'};
 const water=$('#water');let reflection=[];
-async function getReflection(){try{const [m,r]=await Promise.all([fetch('./scene.json?v=44').then(r=>r.json()),fetch('./cells.bin?v=44').then(r=>r.arrayBuffer())]);const v=new DataView(r);for(let j=0;j<r.byteLength;j+=m.stride){const x=v.getUint16(j,true)/8,y=v.getUint16(j+2,true)/8,layer=v.getUint8(j+8),r1=v.getUint8(j+5),g=v.getUint8(j+6),b=v.getUint8(j+7);if(layer===0&&y>250&&y<490&&Math.max(r1,g,b)>112&&j%24===0){reflection.push([x,y,r1,g,b])}}}catch(e){console.warn(e)}}
+async function getReflection(){try{const [m,r]=await Promise.all([fetch('/living-world/scene.json?v=44').then(r=>r.json()),fetch('/living-world/cells.bin?v=44').then(r=>r.arrayBuffer())]);const v=new DataView(r);for(let j=0;j<r.byteLength;j+=m.stride){const x=v.getUint16(j,true)/8,y=v.getUint16(j+2,true)/8,layer=v.getUint8(j+8),r1=v.getUint8(j+5),g=v.getUint8(j+6),b=v.getUint8(j+7);if(layer===0&&y>250&&y<490&&Math.max(r1,g,b)>112&&j%24===0){reflection.push([x,y,r1,g,b])}}}catch(e){console.warn(e)}}
 getReflection();
 function drawWater(t){const bounds=water.getBoundingClientRect();if(bounds.bottom<-100||bounds.top>innerHeight+100||!bounds.width)return;const ctx=context(water,1448,160);if(!ctx)return;const {day,night,sunX}=environment;
  const warmReflect=blendInk([224,154,86],[135,201,212],[130,170,206],day,night),brightReflect=blendInk([255,210,125],[226,245,206],[216,241,255],day,night),dimReflect=blendInk([226,141,67],[162,198,199],[131,177,201],day,night);

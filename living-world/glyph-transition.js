@@ -30,8 +30,8 @@ function ensure(){
 }
 function visible(r){return r.width>0&&r.height>0&&r.bottom>0&&r.right>0&&r.top<h&&r.left<w}
 function capture(){
- ensure();const art=[],letters=[],t=performance.now()/1000;
- const occluders=[...document.querySelectorAll('.topbar,.site-masthead,.living-dock,.mobile-dock,.case-card,.lab-item,.contact-links,.about-copy,.concept-layout,main .cover')].filter(e=>visible(e.getBoundingClientRect())).map(e=>e.getBoundingClientRect());
+ ensure();const art=[],letters=[],special=[],scope=document.querySelector('#hidden-world:not([hidden])')||document.body,t=performance.now()/1000;
+ const occluders=[...scope.querySelectorAll('.topbar,.site-masthead,.living-dock,.mobile-dock,.case-card,.lab-item,.engine-lab,.portal-stage,.contact-links,.about-copy,.concept-layout,main .cover')].filter(e=>visible(e.getBoundingClientRect())).map(e=>e.getBoundingClientRect());
  const isBlocked=(x,y)=>occluders.some(r=>x>r.left&&x<r.right&&y>r.top&&y<r.bottom);
  function add(p,x0,y0,clip,background){
   let [x,y,ch,col,size,alpha=1,dx,dy,atlas=false]=p;x+=x0;y+=y0;
@@ -50,19 +50,21 @@ function capture(){
     add([i*step+step/2,j*step+step/2,light>180?'▒':light>80?'·':'.',rgb,step*1.35,data[k+3]/255],r.left,r.top,r,background)}
   }catch{}
  }
- for(const el of document.querySelectorAll('canvas,iframe,img')){
+ for(const el of scope.querySelectorAll('canvas,iframe,img')){
   const r=el.getBoundingClientRect();if(el===layer||!visible(r)||getComputedStyle(el).visibility==='hidden')continue;
   if(el.tagName==='IFRAME'){
    try{const c=el.contentDocument?.querySelector('#scene');if(!c?.glyphField)continue;const cr=c.getBoundingClientRect(),clip=el.parentElement.getBoundingClientRect();
     for(const p of c.glyphField())add(p,r.left+cr.left,r.top+cr.top,clip,true);
    }catch{}
+  }else if(el.glyphTransition){
+   special.push({render:el.glyphTransition,rect:r});
   }else if(el.glyphField){
    try{const background=el.id==='deep-world'||el.classList.contains('case-world')||el.classList.contains('concept-world');
     for(const p of el.glyphField())add(p,r.left,r.top,r,background);
    }catch(e){console.warn('Glyph field',e)}
   }else if(el.tagName==='IMG'&&el.complete&&el.naturalWidth)readPhoto(el,r);
  }
- const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),range=document.createRange();let n,limit=0;
+ const walker=document.createTreeWalker(scope,NodeFilter.SHOW_TEXT),range=document.createRange();let n,limit=0;
  while((n=walker.nextNode())&&limit<6500){
   const el=n.parentElement;if(!n.textContent.trim()||!el||el.closest('script,style,[hidden],.sr-only,dialog:not([open])'))continue;
   if(!visible(el.getBoundingClientRect()))continue;const css=getComputedStyle(el);if(css.visibility==='hidden'||css.display==='none')continue;
@@ -72,7 +74,7 @@ function capture(){
    letters.push({x,y,ch,dx:v[0]*.85,dy:v[1]*.85,size:parseFloat(css.fontSize)||12,weight:css.fontWeight,family:css.fontFamily,color:css.color});limit++;
   }
  }
- return {art,letters};
+ return {art,letters,special};
 }
 function draw(field,p,weight){
  if(!field||weight<.005)return;
@@ -81,6 +83,7 @@ function draw(field,p,weight){
   const d=c.size*scale;ctx.globalAlpha=c.alpha*weight;
   ctx.drawImage(c.stamp,c.x+c.dx*p-d/2,c.y+c.dy*p-d/2,d,d);
  }
+ for(const s of field.special||[])s.render(ctx,p,s.rect,weight);
  ctx.textAlign='center';ctx.textBaseline='middle';
  for(const c of field.letters){
   ctx.globalAlpha=weight;ctx.fillStyle=c.color;const size=c.size+(Math.min(c.size,10.5)-c.size)*p;ctx.font=c.weight+' '+size+'px '+c.family;

@@ -1,6 +1,6 @@
 import {inspectionVector} from './inspection-motion.js';
 import * as THREE from './three.module.min.js';
-import {environment} from './portfolio-world-ui.js';
+import {environment} from './portfolio-world-ui.js?v=2';
 import {buildLand} from './land-world.js?v=2';
 
 const canvas=document.getElementById('deep-world');
@@ -71,9 +71,9 @@ async function start(){
   }
  }
  rock(2,660,182,154,1);rock(1440,940,255,170,2);
- rock(65,1470,220,180,3);rock(1400,1880,261,175,4);
- rock(10,2450,300,220,5);rock(1290,2630,220,185,6);
- rock(790,2790,270,120,7);rock(335,2810,240,110,8);
+ rock(65,1470,220,180,3);rock(1400,1660,261,175,4);
+ rock(10,1690,300,220,5);rock(1290,1720,220,185,6);
+ rock(790,1760,270,120,7);rock(335,1770,240,110,8);
  // Individual aquatic stems with tapered leaves. Every stem has a shared anchor
  // so wind bends the plant, rather than randomly shuffling its characters.
  function kelp(x,y,h,seed){
@@ -122,8 +122,8 @@ async function start(){
  const aqua=[79,209,187],gold=[235,186,91],green=[121,207,129],blue=[90,176,223];
  fish(374,465,130,1,1,aqua);fish(975,580,105,-1,2,gold);
  fish(1180,800,195,-1,3,aqua);fish(468,1035,176,1,4,green);fish(395,1320,258,1,11,gold);
- fish(850,1530,180,-1,5,blue);fish(390,1910,205,1,6,gold);
- fish(1055,2220,245,-1,7,aqua);fish(680,2510,110,1,8,green);
+ fish(850,1530,180,-1,5,blue);fish(390,1480,205,1,6,gold);
+ fish(1055,1630,245,-1,7,aqua);fish(680,1690,110,1,8,green);
  for(let j=0;j<3;j++){
   const cy=370+j*480,cx=j%2?520:1010;
   for(let i=0;i<7;i++){
@@ -148,7 +148,7 @@ async function start(){
    }
   }
  }
- jelly(1050,1210,59,12);jelly(560,1850,81,18);jelly(1120,2580,53,22);
+ jelly(1050,1210,59,12);jelly(560,1520,81,18);jelly(1120,1660,53,22);
  // Sun shafts contain coherent glowing streaks, with no jittering noise.
  for(let k=0;k<8;k++){
   const origin=275+k*121, slope=(k-4)*.045;
@@ -163,6 +163,26 @@ async function start(){
  for(let i=0;i<140;i++){
   const x=rnd(i,12)*W,y=340+rnd(i,14)*1370, n=rnd(i,15);
   add(x,y,n>.83?'∙':'·',color([25,93,105],[146,220,185],n*.68),.85+n*.7,5,x,y,n,0);
+ }
+
+
+ // Submerged architectural remains. Their surfaces, columns and arch are individual atlas glyphs.
+ for(let y=1240;y<1770;y+=6)for(let x=650;x<1360;x+=6){
+  const n=rnd(x,y),z=y-1500,arch=Math.hypot((x-1040)*.95,(y-1480)*1.12);
+  const pier=[768,892,1188,1312].find(px=>Math.abs(x-px)<(y>1695?39:19+4*Math.sin(y*.04)));
+  const lintel=y>1400&&y<1437&&x>742&&x<1335&&n>.13;
+  const wall=y>1470&&y<1740&&x>950&&x<1130&&n>.81;
+  const curved=y<1480&&arch>151&&arch<185&&x>850&&x<1230;
+  if((pier!==undefined&&y>1390+55*rnd(pier,4)||lintel||curved||wall)&&n>.12){
+    const edge=pier!==undefined&&Math.abs(x-pier)>13;
+    add(x,y,edge?'│':n>.75?'░':'·',color([29,64,69],[113,167,137],.28+.57*n),.86,0);
+  }
+  if(y>1715&&y<1740&&x>710&&x<1360&&n>.32)add(x,y,'─',[76,120,106],.9,0);
+ }
+ // Embedded lock, with bands of glyph marks.
+ for(let a=0;a<Math.PI*2;a+=.075)for(const r of [20,36,55]){
+   const x=1040+Math.cos(a)*r,y=1575+Math.sin(a)*r;
+   add(x,y,r===20?'·':'∙',r===36?[150,215,154]:[83,141,137],.94,0);
  }
 
  const size=cells.length;
@@ -227,8 +247,12 @@ async function start(){
   let mesh=new THREE.Mesh(geom,material);mesh.frustumCulled=false;scene.add(mesh);
   canvas.glyphSnapshot=()=>renderer.render(scene,camera);
   canvas.dataset.renderer='Three.js / instanced glyphs';canvas.dataset.glyphs=String(size);
- }catch(e){const replacement=canvas.cloneNode();canvas.replaceWith(replacement);ctx=replacement.getContext('2d');canvas.dataset.renderer='Canvas2D fallback';}
- let vw=W,vh=900,lastW=0,lastH=0,last=0;
+ }catch(e){const replacement=canvas.cloneNode();canvas.replaceWith(replacement);renderer=null;ctx=replacement.getContext('2d');replacement.dataset.renderer='Canvas2D fallback';replacement.dataset.glyphs=String(size);}
+ let vw=W,vh=900,lastW=0,lastH=0,last=0,cached,prevX=NaN,prevY=NaN,prevW=0,prevGrade=NaN;
+ if(ctx){
+   cached=document.createElement('canvas');cached.width=W;cached.height=D;const g=cached.getContext('2d');g.fillStyle='#020a0c';g.fillRect(0,0,W,D);g.textAlign='center';g.textBaseline='middle';
+   for(const c of cells){g.fillStyle='rgb('+c.slice(3,6).map(Math.round).join(',')+')';g.font=(8*c[6])+'px monospace';g.fillText(G[c[2]],c[0],c[1])}
+ }
  let cameraX=W/2,cameraY=0,lastTime=0;
  const fieldCanvas=renderer?canvas:ctx?.canvas;
  if(fieldCanvas)fieldCanvas.glyphField=()=>{
@@ -237,7 +261,7 @@ async function start(){
    let [x,y,g,r,b1,b2,sz,kind,cx,cy,seed,aux]=c;
    if(x<cameraX-vw/2-35||x>cameraX+vw/2+35||y<cameraY-35||y>cameraY+vh+35)continue;
    let a=1;
-   if(kind===1){x+=Math.sin(y*.085-t*.9+c[0]*.011)*6;y+=Math.sin(c[0]*.018+t*.56)*1.2;a=.73+.27*Math.sin(c[1]*.19+t*.9+c[0]*.015)}
+   if(!renderer){}else if(kind===1){x+=Math.sin(y*.085-t*.9+c[0]*.011)*6;y+=Math.sin(c[0]*.018+t*.56)*1.2;a=.73+.27*Math.sin(c[1]*.19+t*.9+c[0]*.015)}
    else if(kind===2){a=.69+.31*Math.sin(c[0]*.016+c[1]*.009-t*.36);x+=Math.sin(t*.19+c[1]*.007)*2}
    else if(kind===3){let k=clamp((cy-y)/Math.max(1,aux));x+=Math.sin(t*.82+seed+y*.008)*k*k*13}
    else if(kind===4){const dir=Math.sign(aux),len=Math.abs(aux),rx=x-cx,tail=smooth(.22,.75,-rx*dir/Math.max(1,len));x+=Math.sin(t*.17+seed*.83)*Math.min(95,len*.72)+Math.sin(t*3.1+seed)*tail*4;y+=Math.sin(t*.62+seed)*10+Math.sin(t*4.1-rx*.05+seed)*tail*len*.055}
@@ -246,7 +270,7 @@ async function start(){
    else if(kind===8){a=.64+.36*Math.sin(t*.7+seed*3.1);y+=Math.sin(t*.35+seed)*1.3}
    else if(kind===5){const v=(t*(5+seed*13)+seed*170)/170;y-=(v%1)*170;x+=Math.sin(t*.55+seed*33)*5;a=.25+.65*Math.sin(Math.PI*(v%1))}
    const night=environment.night||0,day=environment.day||0;
-   const color=[r,b1,b2].map((v,i)=>255*Math.pow(clamp(v/255*(1+([.68,.92,1.15][i]-1)*night*.8)*(1+([1.09,1.04,1.02][i]-1)*day*.5)),.76));
+   const color=renderer?[r,b1,b2].map((v,i)=>255*Math.pow(clamp(v/255*(1+([.68,.92,1.15][i]-1)*night*.8)*(1+([1.09,1.04,1.02][i]-1)*day*.5)),.76)):[r,b1,b2];
    const v=inspectionVector(c[0],c[1],seed||rnd(c[0],c[1]),t);
    out.push([(x-cameraX+vw/2)*s,(y-cameraY)*s,G[g],color,9.8*sz*s,a,v[0]*s,v[1]*s,true]);
   }return out;
@@ -254,7 +278,7 @@ async function start(){
 
  function draw(ms){
   requestAnimationFrame(draw);
-  if(document.hidden||root.getClientRects().length===0)return;
+  if(document.hidden||document.body.classList.contains('in-secret-world')||root.getClientRects().length===0)return;
   const b=root.getBoundingClientRect(),h=innerHeight;
   if(b.top>h||b.bottom<0)return;
   if(ms-last<33)return;last=ms;
@@ -263,11 +287,11 @@ async function start(){
   const mobile=w<700,newVW=mobile?Math.max(650,w*1.6):W;
   vw=newVW;vh=vw*hh/w;
   const room=Math.max(1,b.height-hh);
-  const p=clamp(-b.top/room),travel=Math.max(0,Math.min(D-vh,shore-55));
+  const p=clamp(-b.top/room),travel=Math.max(0,D-vh);
   const scroll=clamp(-b.top,0,room);
   const a=document.querySelector('#about').getBoundingClientRect(),l=document.querySelector('#lab').getBoundingClientRect();
   const aScroll=clamp(a.top-b.top-65,1,room*.84),lScroll=clamp(l.top-b.top-65,aScroll+1,room*.96);
-  const aY=Math.min(shore*.265,travel*.42),lY=Math.min(shore*.67,travel*.76);
+  const aY=Math.min(shore*.265,travel*.42),lY=Math.min(shore+180,travel*.76);
   let y=scroll<aScroll?mixNum(0,aY,scroll/aScroll):scroll<lScroll?mixNum(aY,lY,(scroll-aScroll)/(lScroll-aScroll)):mixNum(lY,travel,(scroll-lScroll)/Math.max(1,room-lScroll));
   const focus=1-smooth(.16,.42,Math.abs(p-aScroll/room));
   const x=W/2+(mobile?(-195*focus+95*smooth(.68,1,p)):0);
@@ -278,11 +302,14 @@ async function start(){
    else {el.width=Math.round(w*d);el.height=Math.round(hh*d)}
   }
   if(renderer){
+   const grade=(environment.night||0)+(environment.day||0)*2;
+   if(reduce.matches&&Math.abs(x-prevX)<.3&&Math.abs(y-prevY)<.3&&prevW===el.width&&grade===prevGrade)return;
+   prevX=x;prevY=y;prevW=el.width;prevGrade=grade;
    uni.t.value=t;uni.view.value.set(vw,vh);uni.cameraAt.value.set(x,y);uni.night.value=environment.night||0;uni.day.value=environment.day||0;renderer.render(scene,camera);
   }else if(ctx){
-   ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#020a0c';ctx.fillRect(0,0,el.width,el.height);
-   const s=el.width/vw;ctx.setTransform(s,0,0,s,el.width*.5-x*s,-y*s);ctx.textAlign='center';ctx.textBaseline='middle';
-   for(const c of cells){if(c[1]<y-30||c[1]>y+vh+30||Math.abs(c[0]-x)>vw*.5+30)continue;ctx.fillStyle='rgb('+c.slice(3,6).map(Math.round).join(',')+')';ctx.font=(8*c[6])+'px monospace';ctx.fillText(G[c[2]],c[0],c[1])}
+   if(Math.abs(x-prevX)<.3&&Math.abs(y-prevY)<.3&&prevW===el.width)return;
+   prevX=x;prevY=y;prevW=el.width;ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#020a0c';ctx.fillRect(0,0,el.width,el.height);
+   const s=el.width/vw;ctx.drawImage(cached,el.width*.5-x*s,-y*s,W*s,D*s);
   }
  }
  requestAnimationFrame(draw);
