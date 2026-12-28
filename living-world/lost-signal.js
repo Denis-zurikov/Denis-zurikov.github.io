@@ -1,4 +1,4 @@
-import {glyphSection} from './glyph-transition.js?v=3';
+import {glyphSection} from './glyph-transition.js?v=4';
 import {inspectionVector} from './inspection-motion.js';
 const $=s=>document.querySelector(s),key='zurikoff:lost-signal:v1';
 const dialog=$('#quest-dialog'),body=$('#quest-body'),intro=$('#quest-intro'),feedback=$('#quest-feedback'),confirm=$('#quest-confirm'),title=$('#quest-title');
@@ -7,10 +7,10 @@ let progress=0,previousFocus=null,returnScroll=0,opening=false;
 try{progress=Math.max(0,Math.min(3,Number(localStorage.getItem(key))||0))|0}catch{}
 const hints=['У берега что-то передаёт сигнал.','Сигнал расшифрован: ✦ → ◈ → ∆. Ищи обсерваторию.','Ключ из обсерватории: ◈ → ∆ → ✦. Ищи затонувшие руины.','Три фрагмента восстановлены. Открыт переход.'];
 function update(){
- $('#signal-chapter').hidden=progress===0;$('#portal-reveal').hidden=progress!==3;$('#signal-progress').textContent=progress+'/3';$('#signal-clue').textContent=hints[progress];
+ $('#signal-chapter').hidden=false;$('#portal-reveal').hidden=false;$('#portal-enter').hidden=progress!==3;$('#signal-progress').textContent=progress+'/3';$('#signal-clue').textContent=hints[progress];
  [...$('#signal-fragments').querySelectorAll('b')].forEach((el,i)=>{el.textContent=progress>i?symbols[i]:'◌';el.classList.toggle('found',progress>i)});
  beacons.forEach((s,i)=>{$(s).dataset.found=String(progress>i)});
- if(progress===3)paintArt($('#portal-art'),true);
+ window.dispatchEvent(new CustomEvent('world:portal',{detail:{open:progress===3}}));
 }
 function save(){try{localStorage.setItem(key,String(progress))}catch{}update()}
 function complete(i){
@@ -91,8 +91,8 @@ function paintArt(c,portal){
 }
 function scrollInstant(y){const html=document.documentElement,prev=html.style.scrollBehavior;html.style.scrollBehavior='auto';window.scrollTo(0,y);html.style.scrollBehavior=prev}
 async function enter(){if(progress!==3||opening||!$('#hidden-world').hidden)return;opening=true;returnScroll=window.scrollY;paintArt($('#hidden-world-art'),false);
- await glyphSection(()=>{$('#hidden-world').hidden=false;document.body.classList.add('in-secret-world');for(const el of $('#portfolio').children)if(el.id!=='hidden-world'&&el.tagName!=='SCRIPT')el.inert=true;$('#portal-exit').focus({preventScroll:true})});opening=false}
-async function leave(reset=false){if(opening||$('#hidden-world').hidden)return;opening=true;await glyphSection(()=>{$('#hidden-world').hidden=true;document.body.classList.remove('in-secret-world');for(const el of $('#portfolio').children)el.inert=false;if(reset){progress=0;save();scrollInstant(0);$('#shore-beacon').focus({preventScroll:true})}else{scrollInstant(returnScroll);$('#portal-enter').focus({preventScroll:true})}});opening=false}
+ await glyphSection(()=>{$('#hidden-world').hidden=false;document.body.classList.add('in-secret-world');for(const el of $('#portfolio').children)if(el.id!=='hidden-world'&&el.tagName!=='SCRIPT')el.inert=true;$('#portal-exit').focus({preventScroll:true});window.dispatchEvent(new CustomEvent('world:visibility'))});opening=false}
+async function leave(reset=false){if(opening||$('#hidden-world').hidden)return;opening=true;await glyphSection(()=>{$('#hidden-world').hidden=true;document.body.classList.remove('in-secret-world');for(const el of $('#portfolio').children)el.inert=false;if(reset){progress=0;save();scrollInstant(0);$('#shore-beacon').focus({preventScroll:true})}else{scrollInstant(returnScroll);$('#portal-enter').focus({preventScroll:true});window.dispatchEvent(new CustomEvent('world:visibility'))}});opening=false}
 beacons.forEach((s,i)=>$(s).addEventListener('click',()=>show(i)));
 addEventListener('world:signal',()=>show(0));$('#quest-close').onclick=()=>dialog.close();
 dialog.addEventListener('close',()=>previousFocus?.focus?.({preventScroll:true}));dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}});
